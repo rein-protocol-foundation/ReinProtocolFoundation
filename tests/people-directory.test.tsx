@@ -48,7 +48,7 @@ describe('People directory hierarchy', () => {
       .toEqual(['Rein staff', 'Community contributors', 'Community members'])
     const contributors = screen.getByRole('heading', { name: 'Community contributors' }).parentElement!
     expect(within(contributors).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
-      .toEqual(['Dwan Zhang', 'Yiming Zeng'])
+      .toEqual(['Dwan Zhang', 'Yiming Zeng', 'Keming Li'])
     const members = screen.getByRole('heading', { name: 'Community members' }).parentElement!
     expect(within(members).getByRole('heading', { name: 'Yicheng Zhang' })).toBeInTheDocument()
     expect(within(members).getByText(/Yicheng researches/)).toBeInTheDocument()

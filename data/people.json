@@ -68,5 +68,18 @@
     "sort_order": 4,
     "homepage_featured": false,
     "homepage_order": 4
+  },
+  {
+    "slug": "keming-li",
+    "directoryRole": "core_contributor",
+    "display_name": "Keming Li",
+    "role": "Community Contributor",
+    "profession": "Computer Science PhD Student at UC Irvine",
+    "photo_url": "/people/keming-li.webp",
+    "photo_alt": "Illustrated portrait of Keming Li",
+    "biography": "Keming studies how databases efficiently find similar vectors and rank results when users specify only some preferences. His work also includes graph algorithms and generating realistic query workloads for benchmarking.",
+    "sort_order": 5,
+    "homepage_featured": false,
+    "homepage_order": 5
   }
 ]
