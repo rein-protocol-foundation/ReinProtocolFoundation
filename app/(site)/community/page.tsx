@@ -57,7 +57,8 @@ export default function CommunityPage({ searchParams }: { searchParams: Promise<
       </div>
     </header>
 
-    <CommunitySection title="Events and learning" id="program" tone="soft">
+    <CommunitySection title="Events and learning" id="program" tone="soft"
+      lead="Over the next few months, we plan to organize local meetups, online project talks, and peer discussions about careers working with AI agents.">
       <div className="community-activities">
         <div>
           <h3>Upcoming events</h3>

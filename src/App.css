@@ -1166,8 +1166,7 @@
 }
 
 .article-rail span,
-.article-kicker,
-.giving-ledger span {
+.article-kicker {
   margin: 0;
   color: var(--accent-dark);
   font-size: 0.72rem;
@@ -1325,7 +1324,7 @@
 }
 
 .actor-ledger strong,
-.giving-ledger strong,
+.giving-ledger dt,
 .article-process strong {
   display: block;
   font-family: var(--font-display);
@@ -1346,16 +1345,12 @@
 }
 
 .actor-ledger p,
-.giving-ledger p,
+.giving-ledger dd,
 .article-process p {
   margin: 0;
   color: var(--ink-faint);
   font-size: 0.86rem;
   line-height: 1.7;
-}
-
-.giving-ledger span {
-  align-self: start;
 }
 
 .article-process {
@@ -1922,8 +1917,8 @@
   }
 
   .giving-ledger > div {
-    align-items: start;
-    grid-template-columns: minmax(8rem, 0.38fr) minmax(12rem, 0.65fr) 1fr;
+    align-items: baseline;
+    grid-template-columns: minmax(10rem, 0.55fr) 1fr;
   }
 
   .article-cadence > div {

@@ -20,7 +20,7 @@ export function SiteFooter() {
               <strong>Foundation</strong> — resources in service of the public good.
             </FooterNote>
           </div>
-          <p className="footer-thesis">A nonprofit advancing AI agent safety through research, open-source work, and public participation.</p>
+          <p className="footer-thesis">An AI-native nonprofit advancing AI agent safety through research, open-source work, and public participation.</p>
         </div>
         <div className="footer-connect">
           <nav aria-label="Footer navigation">
