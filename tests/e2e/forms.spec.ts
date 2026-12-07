@@ -11,7 +11,7 @@ test.describe('Community Participant registration', () => {
     const form = page.locator('.community-form--participant')
     await expect(form).toBeVisible()
     await expect(form.getByText(/not open|not ready|check back soon/i)).toHaveCount(0)
-    await expect(form.getByRole('button', { name: 'Register for community updates' })).toBeEnabled()
+    await expect(form.getByRole('button', { name: 'Get email updates' })).toBeEnabled()
 
     const box = await form.boundingBox()
     expect(box).not.toBeNull()
@@ -21,7 +21,7 @@ test.describe('Community Participant registration', () => {
 
   test('validates required fields without contacting external services', async ({ page }) => {
     const form = page.locator('.community-form--participant')
-    await form.getByRole('button', { name: 'Register for community updates' }).click()
+    await form.getByRole('button', { name: 'Get email updates' }).click()
     await expect(form.getByRole('alert')).toContainText('Review the highlighted fields.')
     await expect(form.locator('#email-error')).toHaveText('Enter a valid email address.')
   })

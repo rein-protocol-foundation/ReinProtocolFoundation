@@ -106,6 +106,11 @@
   margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
 }
 
+.community-heading--simple {
+  display: block;
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+}
+
 .community-heading h2,
 .empty-state h2,
 .legal-copy h2 {
@@ -144,8 +149,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.community-role-list > li > span,
-.contribution-list > li > span {
+.community-role-list > li > span {
   color: var(--accent-dark);
   font-size: .75rem;
   font-weight: 750;
@@ -162,8 +166,8 @@
 }
 
 .community-role-list h3,
-.community-program-list h3,
-.contribution-list h3,
+.community-activities h3,
+.contribution-list :is(h2, h3),
 .profile-card h4 {
   margin: 0;
   font-family: var(--font-display);
@@ -174,7 +178,6 @@
 }
 
 .community-role-list p,
-.community-program-list p,
 .contribution-list p,
 .profile-card p {
   margin: 0;
@@ -207,33 +210,37 @@
   text-underline-offset: .25em;
 }
 
-.community-program-list > article {
+.community-activities {
   display: grid;
-  gap: clamp(2rem, 5vw, 5rem);
-  padding-block: clamp(2.5rem, 6vw, 4.5rem);
-  border-top: 1px solid var(--line);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
 }
 
-.community-program-list > article:last-child {
-  border-bottom: 1px solid var(--line);
+@media (min-width: 48rem) {
+  .community-activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.community-program-list > article > div:only-child {
-  grid-column: 1 / -1;
+.community-activities h3 + p,
+.community-next-event {
+  margin-top: .75rem;
 }
 
-.community-program-list > article > div:first-child > h3 + p {
-  max-width: 32rem;
-  margin-top: .8rem;
+.community-next-event {
+  min-block-size: 4rem;
 }
 
-.community-hero__welcome {
-  max-width: 36rem;
-  margin: 2rem 0 0;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
+.community-next-event__details h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.community-activities p {
+  margin-bottom: 0;
   color: var(--ink-soft);
-  line-height: 1.7;
+}
+
+.community-next-event > p,
+.community-next-event__details p {
+  margin-top: 0;
 }
 
 .community-contribution-context {
@@ -243,17 +250,9 @@
   line-height: 1.7;
 }
 
-.community-program-list > article > div:first-child > p + p {
-  max-width: 32rem;
-  margin-top: 1rem;
-}
-
-.community-program-list > article > div:only-child > p {
-  max-width: 48rem;
-}
-
 .discord-invitation {
-  margin-top: 1rem;
+  margin-top: 1.25rem;
+  justify-self: start;
 }
 
 .dialog-dismiss {
@@ -267,8 +266,7 @@
 }
 
 .article-kicker,
-.resource-card__meta,
-.event-card__meta {
+.resource-card__meta {
   display: block;
   margin: 0 0 .7rem;
   color: var(--accent-dark);
@@ -278,20 +276,16 @@
   text-transform: uppercase;
 }
 
-.resource-list,
-.event-list {
+.resource-list {
   border-top: 1px solid var(--line);
 }
 
-.resource-card,
-.event-card {
+.resource-card {
   padding-block: 1.25rem;
   border-bottom: 1px solid var(--line);
 }
 
-.resource-card h3,
-.resource-card h4,
-.event-card h4 {
+.resource-card h3 {
   margin: 0 0 .5rem;
   font-family: var(--font-display);
   font-size: 1.55rem;
@@ -305,25 +299,6 @@
   margin: 0;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
-}
-
-.resource-list--preview .resource-card h4,
-.resource-list--preview .resource-card__summary {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-}
-
-.resource-list--preview .resource-card h4 {
-  -webkit-line-clamp: 2;
-}
-
-.resource-list--preview .resource-card__summary {
-  -webkit-line-clamp: 3;
-}
-
-.resource-preview__more {
-  margin-top: 1rem;
 }
 
 .learning-catalog {
@@ -376,18 +351,7 @@
 }
 .catalog-filters label { display: grid; gap: .35rem; }
 .catalog-filters select { padding: .6rem; max-width: 100%; font: inherit; }
-.resource-card :is(h3,h4) a { color: inherit; font: inherit; text-underline-offset: .16em; }
-
-.event-card a {
-  display: inline-flex;
-  gap: .5rem;
-  align-items: center;
-  margin-top: 1rem;
-  color: var(--accent-dark);
-  font-size: .8rem;
-  font-weight: 750;
-  text-underline-offset: .25em;
-}
+.resource-card h3 a { color: var(--accent-dark); font: inherit; text-decoration: none; text-underline-offset: .16em; }
 
 .profile-grid {
   display: grid;
@@ -466,14 +430,6 @@
   margin-top: 1rem;
 }
 
-.audience-pending {
-  display: inline-block;
-  color: transparent;
-  background: var(--paper-deep);
-  border-radius: .12em;
-  user-select: none;
-}
-
 .skeleton-line {
   display: block;
   height: .8rem;
@@ -483,16 +439,6 @@
 
 .skeleton-line + .skeleton-line {
   margin-top: .75rem;
-}
-
-.skeleton-line--role {
-  width: 6rem;
-  height: .6rem;
-}
-
-.skeleton-line--name {
-  width: min(14rem, 70%);
-  height: 1.5rem;
 }
 
 .skeleton-line--bio {
@@ -513,13 +459,7 @@
   height: 1.6rem;
 }
 
-.skeleton-line--index {
-  width: 2rem;
-  height: .7rem;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .audience-pending,
   .skeleton-line {
     animation: placeholder-pulse 1.6s ease-in-out infinite;
   }
@@ -544,40 +484,49 @@
   font-size: .82rem;
 }
 
-.profile-card__links a {
+.profile-card__links a,
+.github-contribution-links a {
+  color: var(--accent-dark);
+  font-weight: 750;
+  text-decoration: none;
+  text-underline-offset: .2em;
+}
+
+:is(.text-action, .text-link, .resource-card h3 a, .profile-card__links a, .github-contribution-links a):is(:hover, :focus-visible) {
   text-decoration: underline;
-  text-underline-offset: .25em;
+}
+
+.contribution-page {
+  padding-block: var(--space-section);
 }
 
 .contribution-list > li {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  gap: 1rem;
-  padding-block: clamp(2rem, 5vw, 3.5rem);
+  padding-block: 1.5rem;
   border-bottom: 1px solid var(--line);
 }
 
-.contribution-list > li > div {
-  max-width: 48rem;
+.contribution-list :is(h2, h3) + p {
+  max-width: 45rem;
+  margin-top: .5rem;
 }
 
-.contribution-list h3 + p {
-  margin-top: .75rem;
+.contribution-list .text-action,
+.community-activities .text-action {
+  margin-top: .25rem;
+}
+
+.github-proposal-links {
+  min-block-size: 2.25rem;
+  margin-block: .75rem;
 }
 
 .github-contribution-links {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem 1.5rem;
-  margin: 1.25rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.github-contribution-links a {
-  color: var(--accent-dark);
-  font-weight: 750;
-  text-underline-offset: .25em;
 }
 
 .empty-state {
@@ -1161,10 +1110,6 @@
 
   .community-hero__content {
     padding-top: 1rem;
-  }
-
-  .community-program-list > article {
-    grid-template-columns: minmax(16rem, .75fr) minmax(0, 1.25fr);
   }
 }
 

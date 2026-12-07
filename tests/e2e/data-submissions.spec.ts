@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { signInDevelopmentAdmin } from './support/admin'
 import { selectInternationalLocation, selectUnitedStatesLocation } from './support/community'
-import { e2eEmail, e2eRunId, memberCount, oneRecord, recordCount, updateRecord } from './support/database'
+import { e2eEmail, e2eRunId, insertRecords, memberCount, oneRecord, recordCount, updateRecord } from './support/database'
 
 const participantEmail = e2eEmail('participant')
 const contributorEmail = e2eEmail('contributor')
@@ -20,7 +20,7 @@ async function submitParticipant(page: Page, email: string, name: string, indust
   await selectUnitedStatesLocation(form, 'CA', 'San Francisco')
   await form.getByLabel(/receive community and activity messages/).check()
   await form.getByLabel(/Privacy Policy/).check()
-  await form.getByRole('button', { name: 'Register for community updates' }).click()
+  await form.getByRole('button', { name: 'Get email updates' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'You’re registered.' })).toBeVisible()
 }
@@ -194,4 +194,43 @@ test.describe.serial('database-writing community flows', () => {
     await expect(page.getByText('Community members — all time')).toBeVisible()
     await expect(page.getByText('4', { exact: true }).first()).toBeVisible()
   })
+})
+
+test('community shows the next public session and skips past, draft and closed events', async ({ page }) => {
+  await page.goto('/community')
+  await expect(page.getByText('No upcoming events are listed.')).toBeVisible()
+
+  const events = [
+    { label: 'past', hour: -2, publication_status: 'published', attendance_status: 'open' },
+    { label: 'draft', hour: 1, publication_status: 'draft', attendance_status: 'open' },
+    { label: 'closed', hour: 2, publication_status: 'published', attendance_status: 'closed' },
+    { label: 'next', hour: 3, publication_status: 'published', attendance_status: 'open' },
+    { label: 'later', hour: 4, publication_status: 'published', attendance_status: 'open' },
+  ]
+  const inserted = await insertRecords('dev_events', events.map(({ label, publication_status, attendance_status }) => ({
+    slug: `calendar-${label}-${e2eRunId}`,
+    title: `Calendar ${label}`,
+    summary: 'Calendar test fixture.',
+    format: 'online',
+    timezone: 'UTC',
+    relationship: 'Independent',
+    external_registration_url: 'https://example.test/register',
+    publication_status,
+    attendance_status,
+  })))
+  const now = Date.now()
+  await insertRecords('dev_event_sessions', inserted.map((event: { id: string; slug: string }) => {
+    const hour = events.find(({ label }) => event.slug === `calendar-${label}-${e2eRunId}`)!.hour
+    return {
+      event_id: event.id,
+      starts_at: new Date(now + hour * 3600_000).toISOString(),
+      ends_at: new Date(now + hour * 3600_000 + 1800_000).toISOString(),
+    }
+  }))
+
+  await page.reload()
+  const preview = page.locator('.community-next-event')
+  await expect(preview.getByRole('link')).toHaveCount(1)
+  await expect(preview.getByRole('link', { name: 'Calendar next' })).toHaveAttribute('href', `/community/gather/calendar-next-${e2eRunId}`)
+  await expect(preview.locator('time')).toHaveAttribute('datetime', /.+/)
 })

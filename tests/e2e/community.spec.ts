@@ -6,14 +6,29 @@ import {
 } from './support/community'
 
 test.describe('Community overview and navigation', () => {
+  test('heading and stable contribution actions are present before stream scripts run', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
+    try {
+      const page = await context.newPage()
+      await page.goto('/community')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Rein community')
+      await expect(page.getByRole('main').getByRole('link', { name: /Join our Discord server/ })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Apply privately', exact: true })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Submit a resource', exact: true })).toBeVisible()
+      await expect(page.getByRole('banner').locator('[aria-current="page"]')).toHaveCount(1)
+    } finally {
+      await context.close()
+    }
+  })
+
   test('overview presents every participation path without launch-state copy', async ({ page }) => {
     await page.goto('/community')
-    await expect(page.getByRole('heading', { level: 1, name: /A community of/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'The Rein community' })).toBeVisible()
     for (const heading of [
-      'Meet in person. Stay connected online.',
-      'People behind the work.',
-      'Register for community updates.',
-      'Choose how you want to contribute.',
+      'Events and learning',
+      'People behind the work',
+      'Email updates',
+      'Contribute',
     ]) await expect(page.getByRole('heading', { name: heading })).toBeVisible()
 
     await expect(page.getByText(/being prepared|being planned|not open yet|check back soon/i)).toHaveCount(0)
@@ -34,10 +49,10 @@ test.describe('Community overview and navigation', () => {
   })
 
   for (const item of [
-    { label: 'Program', hash: '#program', heading: 'Meet in person. Stay connected online.' },
-    { label: 'People', hash: '#people', heading: 'People behind the work.' },
-    { label: 'Email updates', hash: '#register', heading: 'Register for community updates.' },
-    { label: 'Contribute', hash: '#contribute', heading: 'Choose how you want to contribute.' },
+    { label: 'Events', hash: '#program', heading: 'Events and learning' },
+    { label: 'People', hash: '#people', heading: 'People behind the work' },
+    { label: 'Email updates', hash: '#register', heading: 'Email updates' },
+    { label: 'Contribute', hash: '#contribute', heading: 'Contribute' },
   ] as const) {
     test(`${item.label} selects its section without hiding the heading`, async ({ page }) => {
       await page.goto('/community')
@@ -51,8 +66,8 @@ test.describe('Community overview and navigation', () => {
   }
 
   for (const redirect of [
-    { path: '/community/gather', hash: '#program', heading: 'In-person events.' },
-    { path: '/community/people', hash: '#people', heading: 'People behind the work.' },
+    { path: '/community/gather', hash: '#program', heading: 'Events and learning' },
+    { path: '/community/people', hash: '#people', heading: 'People behind the work' },
   ] as const) {
     test(`${redirect.path} preserves its URL through a section redirect`, async ({ page }) => {
       await page.goto(redirect.path)
@@ -63,22 +78,13 @@ test.describe('Community overview and navigation', () => {
 })
 
 test.describe('Community learning resources', () => {
-  test('overview limits the resource preview and links to the catalog', async ({ page }) => {
+  test('overview links to the learning catalog without loading its resources', async ({ page }) => {
     await page.goto('/community')
-    await expect(page.getByRole('heading', { name: 'Online community and learning.' })).toBeVisible()
-
-    const resources = page.locator('.resource-list .resource-card')
-    const previewCount = await resources.count()
-    expect(previewCount).toBeLessThanOrEqual(3)
-
-    const showMore = page.getByRole('link', { name: 'Browse all learning resources', exact: true })
-    if (await showMore.count()) {
-      expect(previewCount).toBe(3)
-      await expect(showMore).toHaveAttribute('href', '/community/learn')
-      await showMore.click()
-      await expect(page).toHaveURL(/\/community\/learn$/)
-      await expect(page.getByRole('heading', { level: 1, name: 'AI agent learning resources.' })).toBeVisible()
-    }
+    const catalogLink = page.getByRole('main').getByRole('link', { name: 'Browse learning resources', exact: true })
+    await expect(catalogLink).toHaveAttribute('href', '/community/learn')
+    await expect(page.locator('.resource-card')).toHaveCount(0)
+    await catalogLink.click()
+    await expect(page).toHaveURL(/\/community\/learn$/)
   })
 
   test('catalog provides bounded pages and navigation back to the community', async ({ page }) => {
@@ -112,11 +118,6 @@ test.describe('Community learning resources', () => {
       await expect(page.getByLabel('Loading learning resources', { exact: true })).toHaveCount(0)
       await expect(pagination.getByText('Page 1', { exact: true })).toBeVisible()
     }
-
-    if (catalogCount > 3) {
-      await page.goto('/community')
-      await expect(page.getByRole('link', { name: 'Browse all learning resources', exact: true })).toHaveAttribute('href', '/community/learn')
-    }
   })
 })
 
@@ -127,7 +128,7 @@ test.describe('Community contribution and policies', () => {
     await expect(page.getByRole('link', { name: 'Submit a resource', exact: true })).toHaveCount(1)
     await expect(page.getByRole('link', { name: 'Event proposal', exact: true })).toHaveCount(1)
     await expect(page.getByRole('link', { name: 'Apply privately', exact: true })).toHaveCount(1)
-    await expect(page.locator('#contribute + .community-contribution-context')).toContainText('without applying')
+    await expect(page.locator('#contribute + .community-contribution-context')).toContainText('Public activities are open to everyone')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 
@@ -138,8 +139,7 @@ test.describe('Community contribution and policies', () => {
     for (const label of ['Event proposal', 'Campus volunteer', 'Technical contribution']) {
       await expect(page.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', /github\.com/)
     }
-    await expect(page.getByText('GitHub submissions are public.')).toBeVisible()
-    await expect(page.getByText(/Do not include private contact details, addresses/i)).toBeVisible()
+    await expect(page.getByText(/^GitHub submissions are public/)).toContainText('Do not include private contact details')
   })
 
   test('Code of Conduct publishes concrete safety boundaries', async ({ page }) => {

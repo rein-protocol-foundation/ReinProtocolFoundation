@@ -23,6 +23,8 @@ describe('People directory hierarchy', () => {
     const person = curatedPeople.find(person => person.directoryRole === 'core_contributor')!
     render(<PersonCard person={person} kind="core" />)
     expect(screen.getByText(person.biography!)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `${person.display_name} — LinkedIn` })).toHaveAttribute('href', person.linkedin_url)
+    expect(screen.getByRole('img').getAttribute('srcset')).toContain('/_next/image?')
   })
 
   it('shows only staff in the homepage scope, including database directors', async () => {
@@ -33,7 +35,7 @@ describe('People directory hierarchy', () => {
     render(await PeopleDirectory({ scope: 'staff' }))
 
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
-      .toEqual(['Rein staff'])
+      .toEqual(['Foundation leadership and staff'])
     expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
       .toEqual(['Tempest Ren', 'Zexin Li'])
     expect(getPublicPeople).toHaveBeenLastCalledWith()
@@ -45,7 +47,7 @@ describe('People directory hierarchy', () => {
     render(await PeopleDirectory({}))
 
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
-      .toEqual(['Rein staff', 'Community contributors', 'Community members'])
+      .toEqual(['Foundation leadership and staff', 'Community contributors', 'Community members'])
     const contributors = screen.getByRole('heading', { name: 'Community contributors' }).parentElement!
     expect(within(contributors).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
       .toEqual(['Dwan Zhang', 'Yiming Zeng', 'Keming Li'])

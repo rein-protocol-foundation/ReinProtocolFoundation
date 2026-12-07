@@ -46,6 +46,7 @@ export function FormStatus({ state, successAction }: { state: ActionState; succe
             <figure className="submission-dialog__art" aria-hidden="true">
               <Image
                 src="/images/submission-sf-distillation-zine.png"
+                unoptimized
                 alt=""
                 width={1619}
                 height={971}
@@ -90,12 +91,13 @@ export function SubmitButton({ children, pending: pendingOverride }: { children:
 export function LocationFields({ state, participant = false }: { state: ActionState; participant?: boolean }) {
   const [scope, setScope] = useState<'united_states' | 'international'>('united_states')
   const regionLabelId = useId()
+  const regionHintId = `${regionLabelId}-hint`
   const isInternational = scope === 'international'
   useEffect(() => {
     if (state.status === 'success') setScope('united_states')
   }, [state])
   return (
-    <div className="field-group field-group--full location-group" role="group" aria-labelledby={regionLabelId}>
+    <div className="field-group field-group--full location-group" role="group" aria-labelledby={regionLabelId} aria-describedby={participant ? regionHintId : undefined}>
       <div className="location-header">
         <span className="field-label" id={regionLabelId}>Region</span>
         {participant ? (
@@ -110,6 +112,7 @@ export function LocationFields({ state, participant = false }: { state: ActionSt
           </button>
         )}
       </div>
+      {participant && <p className="field-hint" id={regionHintId}>We use your location to suggest nearby events.</p>}
       <input type="hidden" name="location_scope" value={scope} />
       <div className="location-grid">
         {!isInternational ? (

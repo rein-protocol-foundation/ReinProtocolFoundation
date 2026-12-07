@@ -77,9 +77,9 @@ test.describe('institutional site', () => {
       await expect(page.locator(`main a[href="${path}"]`)).toBeVisible()
     }
     await expect(page.getByRole('link', { name: 'Nori', exact: true })).toHaveAttribute('href', 'https://nori.rein-protocol.org/')
-    await page.getByRole('link', { name: 'Register for community updates' }).click()
+    await page.getByRole('link', { name: 'Get email updates' }).click()
     await expect(page.getByRole('textbox', { name: /^Email/ })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /A public network of/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The Rein community' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Explore the community' })).toHaveAttribute('href', '/community')
     await expect(page.locator('.stewardship-support')).toContainText('Giving channels remain subject to legal and operational approval.')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -99,7 +99,7 @@ test.describe('institutional site', () => {
     await page.keyboard.press('Escape')
     await expect(toggle).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: 'Register for community updates' })).toBeFocused()
+    await expect(page.getByRole('link', { name: 'Get email updates' })).toBeFocused()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 

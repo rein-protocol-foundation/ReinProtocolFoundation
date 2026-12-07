@@ -41,7 +41,7 @@ export function ParticipantForm() {
         <label className="choice"><input type="checkbox" name="communications_consent" required /><span>I agree to receive community and activity messages. I can unsubscribe at any time.</span></label>
         <label className="choice"><input type="checkbox" name="privacy_consent" required /><span>I have read the <Link href="/privacy" target="_blank">Privacy Policy</Link> and consent to this registration being processed.</span></label>
       </div><FieldError state={state} name="communications_consent" /><FieldError state={state} name="privacy_consent" /></fieldset>
-      <div className="form-actions"><SubmitButton pending={pending}>Register for community updates</SubmitButton></div>
+      <div className="form-actions"><SubmitButton pending={pending}>Get email updates</SubmitButton></div>
       </fieldset>
     </form>
   )

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import '../src/index.css'
 import '../src/App.css'
 import './community.css'
-import './admin.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.rein-protocol.org'),
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>
+  return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>
 }

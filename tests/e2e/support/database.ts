@@ -60,3 +60,11 @@ export async function updateRecord(table: string, id: string, values: Record<str
   expect(data).toHaveLength(1)
   return data[0]
 }
+
+export async function insertRecords(table: string, records: Record<string, unknown>[]) {
+  return databaseRequest(table, {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify(records),
+  })
+}

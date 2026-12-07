@@ -45,6 +45,7 @@ export function SystemPage({
         <figure className="system-page__visual">
           <Image
             src={artwork}
+            unoptimized
             alt=""
             fill
             sizes="100vw"
