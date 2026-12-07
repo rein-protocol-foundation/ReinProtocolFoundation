@@ -10,7 +10,7 @@ export function SiteFooter() {
       <div className="footer-main page-shell">
         <div className="footer-identity">
           <div className="footer-brand">
-            <Link href="/" className="wordmark wordmark--footer" aria-label="Rein Protocol Foundation home">
+            <Link prefetch={false} href="/" className="wordmark wordmark--footer" aria-label="Rein Protocol Foundation home">
               <FoundationMark variant="footer" />
               <span>Rein Protocol<small>Foundation</small></span>
             </Link>
@@ -20,15 +20,15 @@ export function SiteFooter() {
               <strong>Foundation</strong> — resources in service of the public good.
             </FooterNote>
           </div>
-          <p className="footer-thesis">The first AI-native nonprofit organization advancing AI agent safety through research, researcher support, and public participation.</p>
+          <p className="footer-thesis">A nonprofit advancing AI agent safety through research, open-source work, and public participation.</p>
         </div>
         <div className="footer-connect">
           <nav aria-label="Footer navigation">
-            <Link href="/mission">Mission</Link>
-            <Link href="/programs">Programs</Link>
-            <Link href="/governance">Governance</Link>
-            <Link href="/community">Community</Link>
-            <Link href="/giving">Giving</Link>
+            <Link prefetch={false} href="/mission">Mission</Link>
+            <Link prefetch={false} href="/programs">Programs</Link>
+            <Link prefetch={false} href="/governance">Governance</Link>
+            <Link prefetch={false} href="/community">Community</Link>
+            <Link prefetch={false} href="/giving">Giving</Link>
           </nav>
           <a className="footer-contact" href={githubOrganizationUrl}><GitHubIcon />GitHub</a>
           <a className="footer-contact" href={`mailto:${foundationStatus.contactEmail}`}><MailIcon />{foundationStatus.contactEmail}</a>
@@ -39,8 +39,8 @@ export function SiteFooter() {
           <span>© 2026 Rein Protocol Foundation</span>
         </div>
         <div className="footer-policies">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/community/code-of-conduct">Code of Conduct</Link>
+          <Link prefetch={false} href="/privacy">Privacy</Link>
+          <Link prefetch={false} href="/community/code-of-conduct">Code of Conduct</Link>
           <FooterNote label="Image credits" interactive align="end">
             <span className="footer-credits-intro">Paper-collage interpretations of these sources, not documentary photographs.</span>
             <a href="https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge,_SF.jpg" target="_blank" rel="noreferrer">Golden Gate Bridge — Bernard Gagnon</a>

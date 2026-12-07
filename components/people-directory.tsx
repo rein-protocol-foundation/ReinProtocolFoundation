@@ -1,22 +1,37 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { getPublicPeople } from '@/lib/community/data'
 import { homepagePeople, organizePeople, paginatePeople, peoplePageHref, type Person, type PeopleQuery } from '@/lib/people/directory'
 
-function Portrait({ person }: {person:Person}) {
-  return person.photo_url ? <img className="profile-card__portrait" src={person.photo_url} alt={person.photo_alt ?? ''} loading="lazy" /> : <span className="profile-card__portrait profile-card__initials" aria-hidden="true">{person.display_name.split(/\s+/).map(word=>Array.from(word)[0]).slice(0,2).join('')}</span>
+function Portrait({ person, compact = false }: { person: Person; compact?: boolean }) {
+  const { photo_url: photo, photo_alt: alt } = person
+  if (!photo) {
+    return <span className="profile-card__portrait profile-card__initials" aria-hidden="true">{person.display_name.split(/\s+/).map(word => Array.from(word)[0]).slice(0, 2).join('')}</span>
+  }
+  const width = compact ? 48 : 96
+  const height = compact ? 48 : 120
+  const canOptimize = /^\/people\/[^/?#]+\.webp$/.test(photo)
+  return <Image
+    className="profile-card__portrait"
+    src={photo}
+    alt={alt ?? ''}
+    width={width}
+    height={height}
+    unoptimized={!canOptimize}
+  />
 }
 export function CompactPersonCard({person}:{person:Person}) {
   const href=person.website_url || person.linkedin_url
-  return <article className="profile-card profile-card--compact"><Portrait person={person}/><div><h4>{href?<a href={href} target="_blank" rel="noreferrer">{person.display_name}</a>:person.display_name}</h4><p className="profile-card__profession">{person.profession}</p></div></article>
+  return <article className="profile-card profile-card--compact"><Portrait person={person} compact /><div><h4>{href?<a href={href} target="_blank" rel="noreferrer">{person.display_name}</a>:person.display_name}</h4><p className="profile-card__profession">{person.profession}</p></div></article>
 }
 export function PersonCard({person,kind}:{person:Person;kind:'staff'|'core'|'member'}) {
   const links=[['Website',person.website_url],['GitHub',person.github_url],['Google Scholar',person.scholar_url],['LinkedIn',person.linkedin_url]].filter((entry):entry is [string,string]=>Boolean(entry[1]))
-  return <article className={`profile-card profile-card--${kind}`}><Portrait person={person}/><div><p className="profile-card__role">{person.role}</p><h4>{person.display_name}</h4><p className="profile-card__profession">{person.profession}</p>{person.biography&&<p className="profile-card__bio">{person.biography}</p>}<div className="profile-card__links">{links.map(([label,url])=><a key={label} href={url} target="_blank" rel="noreferrer">{label}</a>)}</div></div></article>
+  return <article className={`profile-card profile-card--${kind}`}><Portrait person={person}/><div><p className="profile-card__role">{person.role}</p><h4>{person.display_name}</h4><p className="profile-card__profession">{person.profession}</p>{person.biography&&<p className="profile-card__bio">{person.biography}</p>}<div className="profile-card__links">{links.map(([label,url])=><a key={label} href={url} target="_blank" rel="noreferrer" aria-label={`${person.display_name} — ${label}`}>{label}</a>)}</div></div></article>
 }
 export async function PeopleDirectory({scope='all',query={}}:{scope?:'all'|'staff';query?:PeopleQuery}) {
   const groups=organizePeople(await getPublicPeople())
-  const sections=scope==='staff' ? [{key:'staff',title:'Rein staff',people:homepagePeople(groups.staff)}] : [
-    {key:'staff',title:'Rein staff',people:groups.staff},
+  const sections=scope==='staff' ? [{key:'staff',title:'Foundation leadership and staff',people:homepagePeople(groups.staff)}] : [
+    {key:'staff',title:'Foundation leadership and staff',people:groups.staff},
     {key:'contributors',title:'Community contributors',people:groups.contributors},
     {key:'members',title:'Community members',people:groups.members},
   ]

@@ -21,7 +21,7 @@ createServer(async (request, response) => {
       languages: [{ code: 'zh-CN', url: 'https://example.org/zh' }],
     }]
   }
-  if (path.endsWith('/dev_events')) response.statusCode = 503
+  if (path.endsWith('/dev_event_sessions')) response.statusCode = 503
   response.setHeader('Content-Type', 'application/json')
   response.end(JSON.stringify(result))
 }).listen(4189, '127.0.0.1')

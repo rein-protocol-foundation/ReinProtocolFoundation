@@ -2,6 +2,7 @@ import 'server-only'
 import { unstable_noStore as noStore } from 'next/cache'
 import { getPublicClient } from '@/lib/supabase/public'
 import { getSecretClient } from '@/lib/supabase/secret'
+import { databaseRelation } from '@/lib/supabase/database-names'
 import { RESOURCE_PUBLIC_FIELDS, publishedEventsQuery, publishedResourcesQuery } from '@/lib/community/queries'
 import type { MemberMetrics, PublicEvent, PublicPerson, PublicResource } from '@/lib/community/types'
 
@@ -44,12 +45,31 @@ export async function getPublishedResources({ limit = 12, offset = 0, language =
   return { resources: resources.slice(0, limit), hasMore: resources.length > limit, unavailable: false }
 }
 
-export async function getPublishedEvents(): Promise<PublicEvent[] | null> {
+type UpcomingSession = {
+  starts_at: string
+  event: Pick<PublicEvent, 'slug' | 'title' | 'timezone'>
+}
+
+export async function getNextPublishedSession(): Promise<
+  { status: 'found'; session: UpcomingSession } | { status: 'empty' } | { status: 'unavailable' }
+> {
   noStore()
   const client = getPublicClient()
-  if (!client) return null
-  const { data, error } = await publishedEventsQuery(client)
-  return error ? null : (data as unknown as PublicEvent[])
+  if (!client) return { status: 'unavailable' }
+  const { data, error } = await client.from('event_sessions')
+    .select(`starts_at,${databaseRelation('event', 'events')}!inner(slug,title,timezone)`)
+    .eq('event.publication_status', 'published')
+    .neq('event.attendance_status', 'closed')
+    .gte('starts_at', new Date().toISOString())
+    .order('starts_at')
+    .order('id')
+    .limit(1)
+    .retry(false)
+    .abortSignal(AbortSignal.timeout(5000))
+    .maybeSingle()
+    .overrideTypes<UpcomingSession, { merge: false }>()
+  if (error) return { status: 'unavailable' }
+  return data ? { status: 'found', session: data } : { status: 'empty' }
 }
 
 export async function getPublishedEvent(slug: string): Promise<PublicEvent | null> {

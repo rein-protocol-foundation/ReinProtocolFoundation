@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { StaticImageData } from 'next/image'
-import { Arrow } from '@/components/icons'
 
-export function TextLink({ href, children, light = false }: { href: string; children: ReactNode; light?: boolean }) {
-  return <Link href={href} className={`text-link ${light ? 'text-link--light' : ''}`}><span>{children}</span><Arrow /></Link>
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} prefetch={false} className="text-link">{children}</Link>
 }
 
 export function ArticleHero({ eyebrow, title, lead, image, imagePosition, caption }: {
@@ -19,11 +18,11 @@ export function ArticleHero({ eyebrow, title, lead, image, imagePosition, captio
     <header className="article-hero">
       <div className="page-shell article-hero__grid">
         <div className="article-hero__content">
-          <p className="eyebrow hero-enter hero-enter--1">{eyebrow}</p>
+          <p className="eyebrow">{eyebrow}</p>
           <h1>{title}</h1>
-          <p className="article-hero__lead hero-enter hero-enter--3">{lead}</p>
+          <p className="article-hero__lead">{lead}</p>
         </div>
-        <figure className="article-hero__figure hero-enter hero-enter--3">
+        <figure className="article-hero__figure">
           <img src={image.src} alt="" width="971" height="1619" style={{ objectPosition: imagePosition }} />
           <figcaption>{caption}</figcaption>
         </figure>

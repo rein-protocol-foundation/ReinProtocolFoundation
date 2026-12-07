@@ -16,7 +16,7 @@ const links = [
 
 const communityLinks = [
   ['/community', 'Overview'],
-  ['/community#program', 'Program'],
+  ['/community#program', 'Events'],
   ['/community/learn', 'Learn'],
   ['/community#people', 'People'],
   ['/community#register', 'Email updates'],
@@ -82,7 +82,7 @@ export function SiteHeader() {
       const targetId = communityHash === '#learn' || communityHash === '#gather'
         ? 'program'
         : communityHash.slice(1)
-      window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ block: 'start' }))
+      window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ block: 'start', behavior: 'instant' }))
     }
 
     const navigation = communityNavigationRef.current
@@ -100,9 +100,9 @@ export function SiteHeader() {
   }, [activeCommunityHref, communityHash, pathname])
 
   return (
-    <header className="site-header">
+    <header className={inCommunity ? "site-header site-header--community" : "site-header"}>
       <div className="nav-shell">
-        <Link href="/" className="wordmark">
+        <Link href="/" prefetch={false} className="wordmark">
           <FoundationMark />
           <span>Rein Protocol<small>Foundation</small></span>
         </Link>
@@ -122,7 +122,7 @@ export function SiteHeader() {
           {links.map(([href, label]) => {
             const current = href === '/' ? pathname === '/' : pathname.startsWith(href)
             const exact = pathname === href
-            return <Link key={href} href={href} onClick={() => setMenuOpen(false)} className={current ? 'is-active' : undefined} aria-current={exact ? 'page' : current ? 'location' : undefined}>{label}</Link>
+            return <Link key={href} href={href} prefetch={false} onClick={() => setMenuOpen(false)} className={current ? 'is-active' : undefined} aria-current={current && !inCommunity ? (exact ? 'page' : 'location') : undefined}>{label}</Link>
           })}
         </nav>
       </div>
@@ -131,7 +131,7 @@ export function SiteHeader() {
           <div className="page-shell community-navigation__inner">
             {communityLinks.map(([href, label]) => {
               const current = activeCommunityHref === href
-              return <Link key={href} href={href} className={current ? 'is-active' : undefined} aria-current={current ? (href.includes('#') ? 'location' : 'page') : undefined}>{label}</Link>
+              return <Link key={href} href={href} prefetch={false} className={current ? 'is-active' : undefined} aria-current={current ? (href.includes('#') ? 'location' : 'page') : undefined}>{label}</Link>
             })}
           </div>
         </nav>

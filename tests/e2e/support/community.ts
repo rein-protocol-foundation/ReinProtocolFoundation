@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-export const communityNavigationLabels = ['Overview', 'Program', 'Learn', 'People', 'Email updates', 'Contribute'] as const
+export const communityNavigationLabels = ['Overview', 'Events', 'Learn', 'People', 'Email updates', 'Contribute'] as const
 
 export function communityNavigation(page: Page) {
   return page.getByRole('navigation', { name: 'Community navigation' })

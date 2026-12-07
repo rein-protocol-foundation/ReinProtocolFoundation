@@ -1,3 +1,4 @@
+import '../admin.css'
 import type { Metadata } from 'next'
 import { AdminI18nProvider } from '@/components/admin-i18n'
 import { getAdminI18n } from '@/lib/admin/i18n-server'

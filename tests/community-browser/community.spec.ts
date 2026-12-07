@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test'
 
 test('register with email, reach Discord, and dismiss the dialog by keyboard', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Register for community updates' }).click()
+  await page.getByRole('link', { name: 'Get email updates' }).click()
   const form = page.locator('.community-form--participant')
   await form.getByLabel(/^Email/).fill('member@example.invalid')
   await form.getByLabel(/^State/).selectOption('CA')
   await form.getByLabel(/^City/).fill('Oakland')
   await form.getByLabel(/community and activity messages/).check()
   await form.getByLabel(/Privacy Policy/).check()
-  const submit = form.getByRole('button', { name: 'Register for community updates' })
+  const submit = form.getByRole('button', { name: 'Get email updates' })
   await submit.focus()
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'You’re registered.' })
@@ -22,7 +22,7 @@ test('register with email, reach Discord, and dismiss the dialog by keyboard', a
 test('community navigation fits and remains usable during a calendar outage', async ({ page }) => {
   await page.goto('/community')
   await expect(page.getByRole('link', { name: /Join our Discord/ })).toBeVisible()
-  await expect(page.getByText('The event list is temporarily unavailable.')).toBeVisible()
+  await expect(page.getByText('We couldn’t load upcoming events. Try again later.')).toBeVisible()
   const navigation = page.getByRole('navigation', { name: 'Community navigation' })
   for (const link of await navigation.getByRole('link').all()) {
     const box = await link.boundingBox()
@@ -47,4 +47,19 @@ test('shared homepage registration link stays on the form after people load', as
   await page.evaluate(() => document.fonts.ready)
   await expect(page.locator('#register h2')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.community-form--participant input[name=email]')).toBeInViewport({ ratio: 1 })
+})
+
+test('direct community links stay below the sticky header after slow profiles load', async ({ page }) => {
+  for (const section of ['people', 'register', 'contribute']) {
+    await page.goto(`/community#${section}`)
+    await expect(page.getByRole('heading', { name: 'Zexin Li' })).toBeAttached()
+    await page.evaluate(() => document.fonts.ready)
+    const target = page.locator(`#${section} h2`)
+    await expect(target).toBeInViewport({ ratio: 1 })
+    const [header, heading] = await Promise.all([
+      page.locator('.site-header').boundingBox(),
+      target.boundingBox(),
+    ])
+    expect(heading!.y).toBeGreaterThanOrEqual(header!.height)
+  }
 })
