@@ -71,6 +71,15 @@ test.describe('institutional site', () => {
     }
   })
 
+  test('public pages describe donations and governance without digital-asset channels', async ({ page }) => {
+    for (const path of ['/', '/governance', '/giving']) {
+      await page.goto(path)
+      await expect(page.locator('main')).not.toContainText(/\b(DAO|BTC|ETH|BNB|stablecoins?|wallets?|tokens?|blockchain|on-chain|meme coins?)\b/i)
+    }
+    await page.goto('/giving')
+    await expect(page.locator('.giving-ledger dt')).toHaveText(['Bank transfers', 'Card payments'])
+  })
+
   test('home remains Mission-first while exposing Community', async ({ page }) => {
     await page.goto('/')
     for (const path of ['/mission', '/programs', '/community/learn', '/community']) {
@@ -81,7 +90,7 @@ test.describe('institutional site', () => {
     await expect(page.getByRole('textbox', { name: /^Email/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The Rein community' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Explore the community' })).toHaveAttribute('href', '/community')
-    await expect(page.locator('.stewardship-support')).toContainText('Giving channels remain subject to legal and operational approval.')
+    await expect(page.locator('.stewardship-support')).toContainText('Our funding priorities are safety research')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await expect(page.getByText(/not active|not ready|pre-launch|in formation/i)).toHaveCount(0)
   })

@@ -31,7 +31,7 @@ The current early program direction has two connected priorities. It refines the
 
 Rein is an **AI-native organization**. AI agents help with research, coordination, reporting, and program work within defined policies. We also explore how agents can help monitor other agents. People set limits, review consequential decisions, and remain responsible for outcomes; agents do not gain independent authority over the mission, people, or resources.
 
-The founding model assigns different responsibilities to a legally accountable **Human Board**, a **DAO** for collective participation within an adopted constitution, and **AI Agents** operating inside approved limits. Decisions about budgets, legal duties, governance rights, and exceptions require the appropriate human or collective authority. Public reporting is intended to make decisions, spending, outcomes, and failures inspectable. This is the organizational blueprint; proposed DAO and Agent operations should not be read as a claim that every mechanism is active today.
+Responsibilities are shared between a legally accountable **Human Board**, the **Community**, which proposes priorities and reviews the work, and **AI Agents** operating inside approved limits. The Board approves budgets, major grants, and exceptions. Public reporting makes decisions, spending, outcomes, and failures inspectable.
 
 [Read about governance](https://rein-protocol.org/governance) · [See the detailed blueprint](./PROJECT.md)
 
@@ -46,7 +46,7 @@ The community is meant to be open by default. People can access public learning 
 | **Contributor** | Help organize activities or take responsibility for a project through the Contributor application. |
 | **Core Contributor** | An existing Contributor recognized for sustained responsibility and public stewardship. |
 
-There are several ways to help: [apply privately as a Contributor](https://rein-protocol.org/community/contribute/apply), [propose an event, campus activity, or technical contribution on GitHub](https://rein-protocol.org/community/contribute), or [share a free learning resource](https://rein-protocol.org/community/contribute/resources/submit). GitHub issues are public; use the private application for personal details. [Browse the repository and open issues](https://github.com/rein-protocol-foundation/ReinProtocolFoundation). Participation alone does not confer governance rights, ownership, token rights, or a charitable tax deduction.
+There are several ways to help: [apply privately as a Contributor](https://rein-protocol.org/community/contribute/apply), [propose an event, campus activity, or technical contribution on GitHub](https://rein-protocol.org/community/contribute), or [share a free learning resource](https://rein-protocol.org/community/contribute/resources/submit). GitHub issues are public; use the private application for personal details. [Browse the repository and open issues](https://github.com/rein-protocol-foundation/ReinProtocolFoundation). Participation alone does not confer governance rights, ownership, or a charitable tax deduction.
 
 [Visit the community](https://rein-protocol.org/community) · [Read the Code of Conduct](https://rein-protocol.org/community/code-of-conduct)
 
