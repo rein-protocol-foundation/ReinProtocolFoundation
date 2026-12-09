@@ -30,7 +30,7 @@ If the same event requests funding, it enters a periodic selection round. The Ag
 
 - [PROJECT.md](../PROJECT.md) defines the organizational mission and long-term governance blueprint. This PRD translates its community operations component into product requirements; it does not rewrite the constitution.
 - [DEVELOPMENT.md](../DEVELOPMENT.md) describes the current implementation, in which existing Agent reviews are still started manually by administrators. This PRD describes proposed operations that start automatically and continue within authorized boundaries. It does not imply that existing capabilities are already automated.
-- Phase-one event funding selection uses a centrally maintained member roster and configured voting weights as an interim governance arrangement. Its results must not be represented as an already operational DAO or on-chain governance system.
+- Phase-one event funding selection uses a centrally maintained member roster and configured voting weights.
 - This PRD does not automatically change Contributor admission rules, fundraising launch status, privacy commitments, or payment authority. Necessary changes must be configured separately and clearly communicated to affected users.
 
 ## 2. Confirmed Decisions, Product Recommendations, and Open Items
@@ -51,7 +51,7 @@ If the same event requests funding, it enters a periodic selection round. The Ag
 | C10 | People execute in-person events. The lead submits photographs and a written summary for completion review. |
 | C11 | The Agent collects event materials, writes an outcome article, and supports publication on the website. |
 | C12 | Later, the Agent will receive access to organizational social media accounts for image and text posts. Video production is outside the current requirements. |
-| C13 | Preserve room for future business expansion and DAO governance. |
+| C13 | Preserve room for future business expansion and governance changes. |
 
 ### 2.2 Additional Product Recommendations
 
@@ -79,7 +79,7 @@ Times, thresholds, and quantities labeled “recommended default” are adjustab
 
 ## 4. User Roles and Permissions
 
-“Member” in this document describes community participation. It does not automatically confer statutory membership, asset ownership, governance rights, employment, or future Token rights.
+“Member” in this document describes community participation. It does not automatically confer statutory membership, asset ownership, governance rights, or employment.
 
 | Role | Main need | Core permitted actions | Boundary |
 | --- | --- | --- | --- |
@@ -102,9 +102,9 @@ Roles can overlap; the relevant capacity must be explicit when a conflict of int
 | --- | --- | --- |
 | P0: Complete event operations cycle | One chat platform; basic onboarding and identity linking; Contributor proposals; zero-budget fast track; funding selection and weighted voting; event spaces; preparation reminders; completion review; website articles; exception oversight and weekly reports | An event can proceed from proposal to public outcomes without the founder manually driving every routine step |
 | P1: Ongoing community operations | Study groups and event series, local community support, contributor development, needs matching, feedback analysis, social media image and text posts, and policy-authorized automatic publishing | The Agent maintains a community rhythm and improves repeat events and participation quality |
-| P2: Scale and governance evolution | A second chat platform, cross-platform identity and deduplication, multi-region coordination, partner workflows, and DAO governance integration | Expand while preserving historical records and accountability boundaries |
+| P2: Scale and governance evolution | A second chat platform, cross-platform identity and deduplication, multi-region coordination, and partner workflows | Expand while preserving historical records and accountability boundaries |
 
-Phase one excludes video production, replacing people in on-site work, automatically signing contracts for the organization, fully automatic fund transfers, Token issuance, on-chain voting, complex sponsorship contract management, and guarantees that events carry no risk.
+Phase one excludes video production, replacing people in on-site work, automatically signing contracts for the organization, fully automatic fund transfers, complex sponsorship contract management, and guarantees that events carry no risk.
 
 The second platform is a later extension. Phase one must select either Slack or Discord; an undecided platform must not be interpreted as a commitment to launch both simultaneously.
 
@@ -445,7 +445,7 @@ Complaints are handled through a private entry point. The Agent acknowledges rec
 
 Periodically summarize completed events, benefits delivered, public materials, and use of funds, identifying data completeness. Distinguish attendance instances across events from deduplicated people; do not sum attendance and label it unique beneficiaries.
 
-Demonstrate value to donors, partners, and other supporters through genuine outcomes. If “investor” is used informally to mean a supporter, it must not be translated into promises of equity, returns, or Tokens. Fundraising and investment products are outside this PRD's scope.
+Demonstrate value to donors, partners, and other supporters through genuine outcomes. If “investor” is used informally to mean a supporter, it must not be translated into promises of equity or returns. Fundraising and investment products are outside this PRD's scope.
 
 ## 10. Specific Scenarios and User Stories
 
@@ -696,8 +696,8 @@ These are product configuration and governance decisions. They do not block writ
 
 OpenClaw is the selected operational foundation. Users do not need to understand its internals. The product should communicate what the Agent has completed and who needs to do what next, rather than exposing framework concepts.
 
-Events, members, budgets, votes, materials, and articles must remain organizational business records. Changing models, adding platforms, or introducing DAO governance should not require members to rebuild their identities or lose historical outcomes.
+Events, members, budgets, votes, materials, and articles must remain organizational business records. Changing models, adding platforms, or adjusting governance rules should not require members to rebuild their identities or lose historical outcomes.
 
-DAO means decentralized autonomous organization; anonymity is not required. Governance identities, weight sources, voting mechanisms, and execution methods may evolve, but members must still understand who is eligible, what rules apply, why an outcome was reached, and who handles problems.
+Governance identities, weight sources, voting mechanisms, and execution methods may evolve, but members must still understand who is eligible, what rules apply, why an outcome was reached, and who handles problems.
 
 The deliverable is a product that consistently advances real events, reduces routine manual operations, and preserves trustworthy outcomes. Selecting OpenClaw does not mean these requirements are already implemented. Completion is determined by user journeys and acceptance results.

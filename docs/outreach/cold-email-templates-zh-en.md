@@ -49,7 +49,7 @@ We are building our initial community, with [verified founding-team headcount] p
 
 We plan university and business-venue workshops, paper discussions and practitioner meetups that bring researchers, founders, investors and newcomers together. Our initial event plan is [location, proposed cadence and expected attendance; distinguish plans from confirmed bookings].
 
-Our fundraising target is $10M to support free AI learning resources, in-person programs, AI Agent Safety research and the infrastructure needed to operate and report on this work. This is a donation-oriented public-benefit effort, not an equity investment or a promise of financial or token returns.
+Our fundraising target is $10M to support free AI learning resources, in-person programs, AI Agent Safety research and the infrastructure needed to operate and report on this work. This is a donation-oriented public-benefit effort, not an equity investment or a promise of financial returns.
 
 Would you consider making a donation toward this goal once our fundraising channels are approved? If donations are outside your mandate, could you introduce us to a philanthropist or foundation that supports AI safety or education?
 
@@ -61,7 +61,7 @@ Tempest
 Founding Board Chair
 Rein Protocol Foundation
 
-Rein Protocol Foundation was incorporated in Oct 2026 in the STATE OF WYOMING as a nonprofit corporation and has obtained an EIN. Contact: admin@rein-protocol.org. The Agents and programs described are planned work. We are not offering a commercial investment or token return. Fundraising channels still require approval.
+Rein Protocol Foundation was incorporated in Oct 2026 in the STATE OF WYOMING as a nonprofit corporation and has obtained an EIN. Contact: admin@rein-protocol.org. The Agents and programs described are planned work. We are not offering a commercial investment or financial return. Fundraising channels still require approval.
 ```
 
 ## AI researcher (`researcher.eml`)
