@@ -636,7 +636,7 @@ export const adminChineseMessages: Record<string, string> = {
   'The protective obligation: preserve human life, agency, institutions, and the ability to govern an AGI/ASI future.': '保护性责任：维护人的生命、自主性、制度，以及治理 AGI／ASI 未来的能力。',
   'Most learning and public events are open; applying is for deeper responsibility.': '大多数学习资源和公开活动均开放参与；申请是为了承担更深入的责任。',
   'Public Participant, Community Participant, Contributor, Core Contributor, and Board/Officer are different categories.': '公众参与者、社区参与者、贡献者、核心贡献者，以及董事会／管理人员属于不同类别。',
-  'Contributor status does not create legal membership, employment, governance, ownership, Token, agency, or tax rights.': '贡献者身份不会产生法律成员资格、雇佣关系、治理权、所有权、Token 权利、代理关系或税务权益。',
+  'Contributor status does not create legal membership, employment, governance, ownership, agency, or tax rights.': '贡献者身份不会产生法律成员资格、雇佣关系、治理权、所有权、代理关系或税务权益。',
   'Current Work and public People profiles are separate, and no project assignment is promised.': '当前工作与公开成员档案相互独立，不承诺分配项目。',
   'Suggested questions': '建议问题',
   'What brought you to AI Agents or to the public-benefit part of this work?': '是什么让你开始关注 AI 智能体，或这项工作中的公益方向？',

@@ -17,23 +17,23 @@ const audioAgentPaper = {
 }
 
 const fundPath = [
-  { label: 'Accept', text: 'Only through verified channels and approved assets.' },
-  { label: 'Safeguard', text: 'Segregated custody, policy limits and accountable signers.' },
-  { label: 'Allocate', text: 'Under the proposed model, the DAO would vote on mission budgets and major grants. The Board would carry out approvals that require a formal Board act.' },
-  { label: 'Publish', text: 'Transactions, decisions, expenses and outcomes.' },
+  { label: 'Receive', text: 'Donations through Rein’s published channels.' },
+  { label: 'Safeguard', text: 'Foundation accounts, spending limits and authorized signatories.' },
+  { label: 'Allocate', text: 'The Board approves mission budgets and major grants.' },
+  { label: 'Publish', text: 'Decisions, expenses and outcomes.' },
 ]
 
 const governanceActors = [
-  { label: 'Human Board', role: 'Legal and fiduciary authority', text: 'Directors set legal and spending limits, oversee agents, and retain authority for formal Board acts, fiduciary decisions, and emergency intervention.' },
-  { label: 'DAO', role: 'Proposed collective vote', text: 'Authenticated participants would vote through the DAO. Their result would count as one vote with the same weight as one director’s vote on delegated matters, including mission budgets, major grants, and organizational direction.' },
-  { label: 'AI Agents', role: 'Operate by default', text: 'Under the proposed model, agents would handle research, planning, routine reporting, and program execution by default within approved policies and budgets.' },
+  { label: 'Human Board', role: 'Legal and fiduciary authority', text: 'Directors set the mission, budgets and limits for agents, approve major decisions, and can intervene at any time.' },
+  { label: 'Community', role: 'Proposals and feedback', text: 'Participants and Contributors propose events, projects and priorities, and help review the work Rein publishes.' },
+  { label: 'AI Agents', role: 'Day-to-day operations', text: 'Agents handle research, planning, routine reporting and program work within approved policies and budgets.' },
 ]
 
 const disclosureCadence = [
-  ['As activity occurs', 'Wallets, material transactions, proposals and votes'],
-  ['Monthly', 'Treasury movement, expenses, programs and Agent activity'],
-  ['Quarterly', 'Budget, outcomes, risks, failures and control improvements'],
-  ['Annual', 'Financial, governance, impact and filing record'],
+  ['As decided', 'Board decisions and major grants'],
+  ['Monthly', 'Expenses, programs and agent activity'],
+  ['Quarterly', 'Budget, outcomes, risks and lessons learned'],
+  ['Annual', 'Financial statements, governance, impact and filings'],
 ]
 
 export function InstitutionalHomePage() {
@@ -71,7 +71,7 @@ export function InstitutionalHomePage() {
           <div className="home-projects">
             <article>
               <h3><a href="https://nori.rein-protocol.org/">Nori</a></h3>
-              <p>Nori is Rein’s open-source operations agent. It finds published learning resources on request and carries proposals through Board voting, with directors casting the votes.</p>
+              <p>Nori is Rein’s open-source operations agent. It helps members find learning resources and helps the Board collect proposals and record votes.</p>
             </article>
             <article>
               <h3><a href={audioAgentPaper.url}>{audioAgentPaper.title}</a></h3>
@@ -87,8 +87,8 @@ export function InstitutionalHomePage() {
         <div className="stewardship-art" aria-hidden="true"><img className="deferred-image is-loaded" src={paloAlto.src} width="971" height="1619" alt="" loading="lazy" /></div>
         <div className="page-shell stewardship-content">
           <div className="stewardship-heading" data-reveal><p className="section-index section-index--light">03 / An AI-native organization</p><h2 id="stewardship-title">AI agents help run Rein and advance agent safety.</h2><p>We use AI agents to support research, coordination, and operations. We also explore how they can help monitor other agents. People set limits, review consequential decisions, and remain responsible for the outcomes.</p></div>
-          <div className="accountability-line" data-reveal><p><strong>Human Board</strong> carries legal accountability.</p><p><strong>DAO</strong> would participate through one collective vote under the proposed model.</p><p><strong>AI Agents</strong> execute within visible policy.</p></div>
-          <p className="stewardship-support" id="giving" data-reveal>Our funding priorities are accessible events, shared learning, open-source projects, and safety research. Giving channels remain subject to legal and operational approval.</p>
+          <div className="accountability-line" data-reveal><p><strong>Human Board</strong> carries legal accountability.</p><p><strong>Community</strong> proposes priorities and reviews the work.</p><p><strong>AI Agents</strong> execute within visible policy.</p></div>
+          <p className="stewardship-support" id="giving" data-reveal>Our funding priorities are safety research, open-source projects, shared learning, and accessible events.</p>
         </div>
       </section>
 
@@ -151,8 +151,7 @@ export function ProgramsPage() {
             <section id="open-source" data-reveal>
               <h2>Open source</h2>
               <p>Rein plans to support independent open-source communities that build tools for AI agents and to incubate projects within the Foundation.</p>
-              <p><a href="https://nori.rein-protocol.org/">Nori</a> is Rein’s open-source operations agent. When a verified community member asks for a course or event, Nori can search the published catalog and return links directly. In the Board’s Slack workspace, Nori can collect proposals from authorized participants and record the results of votes cast by eligible directors.</p>
-              <p>Rein plans to extend Nori’s role to setting up event spaces and sending reminders after approval. The proposed process leaves approval of funded events with the Board.</p>
+              <p><a href="https://nori.rein-protocol.org/">Nori</a> is Rein’s open-source operations agent. It helps community members find courses and events, and helps the Board collect proposals and record votes. Next, Nori will help set up events and send reminders.</p>
               <TextLink href={githubOrganizationUrl}>Explore Rein’s projects on GitHub</TextLink>
             </section>
           </article>
@@ -163,31 +162,30 @@ export function ProgramsPage() {
 }
 
 export function GovernancePage() {
-  return <main id="main-content"><ArticleHero eyebrow="Governance and stewardship" title="AI agents help run Rein. People remain responsible." lead="Rein’s proposed governance model gives agents responsibility for routine work, gives the community a role in major decisions, and keeps people legally accountable." image={paloAlto} imagePosition="50% 62%" caption="Shared systems / Palo Alto Baylands" />
+  return <main id="main-content"><ArticleHero eyebrow="Governance and stewardship" title="AI agents help run Rein. People remain responsible." lead="At Rein, agents handle routine work, the community helps set priorities, and the Board is legally accountable." image={paloAlto} imagePosition="50% 62%" caption="Shared systems / Palo Alto Baylands" />
     <ArticleLayout summaryLabel="Constitutional principle" summary="Automate operations wherever responsible; never automate away legal duty, human judgment or the ability to intervene.">
       <p className="article-standfirst" data-reveal>Rein is an AI-native organization. Agents help with research, coordination, and operations within defined permissions. People remain responsible for the mission, resources, and decisions that require human judgment.</p>
-      <section data-reveal><p className="article-kicker">01 / Responsibility map</p><h2>Who decides, who acts, and who reviews.</h2><p>The following roles describe Rein’s founding model. Using agents to monitor other agents still requires clear authority and a path for human intervention.</p><p>Meet the <Link href="/community#people">people behind Rein</Link> and follow current work on <a href="https://nori.rein-protocol.org/">Nori</a> and in <a href={githubOrganizationUrl}>Rein’s public repositories</a>.</p><div className="actor-ledger">{governanceActors.map((actor, index) => <div key={actor.label}><span>0{index + 1}</span><div><strong>{actor.label}</strong><small>{actor.role}</small></div><p>{actor.text}</p></div>)}</div></section>
-      <aside className="article-inset" data-reveal><p className="article-kicker">Governance vote architecture</p><h2>Community voice enters a legally accountable process.</h2><p>Each director would have one vote. The DAO result would join the director votes on decisions the Board can delegate. Where a formal Board vote is required, directors would consider the DAO result and record their own decision.</p></aside>
-      <section data-reveal><p className="article-kicker">02 / Stewardship path</p><h2>How Rein would handle gifts</h2><ol className="article-process">{fundPath.map((step, index) => <li key={step.label}><span>0{index + 1}</span><div><strong>{step.label}</strong><p>{step.text}</p></div></li>)}</ol><p>Charitable assets remain Foundation property. They do not become donor property, Token-holder property or a private protocol treasury.</p></section>
-      <section data-reveal><p className="article-kicker">03 / Planned disclosures</p><h2>Planned public reporting</h2><dl className="article-cadence">{disclosureCadence.map(([term, description]) => <div key={term}><dt>{term}</dt><dd>{description}</dd></div>)}</dl><TextLink href="/giving">Review the giving model</TextLink></section>
+      <section data-reveal><p className="article-kicker">01 / Responsibility map</p><h2>Who decides, who acts, and who reviews.</h2><p>Each group has a clear role, and people can always step in.</p><p>Meet the <Link href="/community#people">people behind Rein</Link> and follow current work on <a href="https://nori.rein-protocol.org/">Nori</a> and in <a href={githubOrganizationUrl}>Rein’s public repositories</a>.</p><div className="actor-ledger">{governanceActors.map((actor, index) => <div key={actor.label}><span>0{index + 1}</span><div><strong>{actor.label}</strong><small>{actor.role}</small></div><p>{actor.text}</p></div>)}</div></section>
+      <aside className="article-inset" data-reveal><p className="article-kicker">How decisions are made</p><h2>Community proposals reach the Board.</h2><p>Anyone can propose an event, a project, or a change in priorities. The Board reviews proposals and votes, Nori records the results, and Rein publishes the outcome.</p></aside>
+      <section data-reveal><p className="article-kicker">02 / Stewardship path</p><h2>How Rein handles donations</h2><ol className="article-process">{fundPath.map((step, index) => <li key={step.label}><span>0{index + 1}</span><div><strong>{step.label}</strong><p>{step.text}</p></div></li>)}</ol></section>
+      <section data-reveal><p className="article-kicker">03 / Public reporting</p><h2>What Rein will publish</h2><dl className="article-cadence">{disclosureCadence.map(([term, description]) => <div key={term}><dt>{term}</dt><dd>{description}</dd></div>)}</dl><TextLink href="/giving">Review the giving model</TextLink></section>
     </ArticleLayout>
   </main>
 }
 
 export function GivingPage() {
   return <main id="main-content"><ArticleHero eyebrow="Supporting the mission" title="Support AI agent safety." lead="Donations will fund AI agent safety research, support researchers and open-source projects, and expand free learning resources and public events." image={losAngeles} imagePosition="50% 100%" caption="Looking beyond / Los Angeles" />
-    <ArticleLayout summaryLabel="Giving status" summary="Giving opens once Rein publishes verified channels and their terms.">
+    <ArticleLayout summaryLabel="Giving status" summary="Donation channels will be listed here when they open.">
       <section data-reveal>
-        <h2>Planned giving channels</h2>
+        <p className="article-kicker">01 / Ways to give</p>
+        <h2>Giving channels</h2>
         <dl className="giving-ledger">
-          <div><dt>Bank and card payments</dt><dd>ACH, cards, and wire transfers through approved providers.</dd></div>
-          <div><dt>Digital assets</dt><dd>BTC, ETH, BNB, and selected stablecoins on approved networks.</dd></div>
-          <div><dt>Other digital assets</dt><dd>Exchange-issued tokens, meme coins, and other assets would be reviewed individually.</dd></div>
+          <div><dt>Bank transfers</dt><dd>ACH and wire transfers.</dd></div>
+          <div><dt>Card payments</dt><dd>Credit and debit cards.</dd></div>
         </dl>
-        <p>Rein will publish fees, custody details, and receipt terms for each approved channel.</p>
+        <p>Each channel will list its fees and receipt terms.</p>
       </section>
-      <aside className="article-inset" data-reveal><p className="article-kicker">Accounting rule</p><h2>Rein will report donation revenue and subsequent gains or losses separately.</h2><div className="receipt-steps"><p><span>At receipt</span>Record quantity, chain, timestamp and defensible fair value.</p><p><span>After receipt</span>Report appreciation or loss separately from donation revenue.</p><p><span>For the donor</span>Describe donated property on the receipt and leave tax valuation to the donor.</p></div></aside>
-      <section data-reveal><p className="article-kicker">02 / Operational controls</p><h2>Controls Rein will use when giving opens</h2><ol className="article-process"><li><span>01</span><strong>Legal authority and Board oversight</strong></li><li><span>02</span><strong>Custody and signer controls</strong></li><li><span>03</span><strong>Gift acceptance and screening</strong></li><li><span>04</span><strong>Accounting and receipts</strong></li><li><span>05</span><strong>Public addresses and reporting</strong></li></ol><TextLink href="/governance">See the stewardship model</TextLink></section>
+      <section data-reveal><p className="article-kicker">02 / Stewardship</p><h2>How Rein manages donations</h2><ol className="article-process"><li><span>01</span><strong>Board oversight</strong></li><li><span>02</span><strong>Account and payment controls</strong></li><li><span>03</span><strong>Gift acceptance review</strong></li><li><span>04</span><strong>Accounting and receipts</strong></li><li><span>05</span><strong>Public reporting</strong></li></ol><TextLink href="/governance">See the stewardship model</TextLink></section>
     </ArticleLayout>
   </main>
 }

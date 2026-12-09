@@ -29,7 +29,7 @@ AI Agent 通过工具、软件和任务执行机制，让语言模型能够接�
 
 Rein 是一个 **AI-native 组织**。AI Agents 可以在明确政策范围内协助研究、协调、报告和项目执行。我们也探索如何使用 Agent 监督其他 Agent。人类设定权限边界、审查重要决策，并为结果负责；Agent 不能独立决定组织使命、人员或资源的使用。
 
-创始模型把职责分配给承担法律责任的 **Human Board**、在已采纳章程范围内集体参与治理的 **DAO**，以及受批准权限约束的 **AI Agents**。预算、法律责任、治理权利和异常事项应由相应的人类或集体治理主体决定。公开报告旨在让决策、支出、成果和失败可供检查。这是组织蓝图；其中拟议的 DAO 和 Agent 机制不代表已经全部投入运行。
+职责由三方分担：承担法律责任的 **Human Board**、提出优先事项并审阅工作的 **社区**，以及在批准权限内运行的 **AI Agents**。预算、重大资助和异常事项由董事会批准。公开报告让决策、支出、成果和失败可供检查。
 
 [了解治理设计](https://rein-protocol.org/governance) · [阅读详细蓝图](./PROJECT.md)
 
@@ -44,7 +44,7 @@ Rein 是一个 **AI-native 组织**。AI Agents 可以在明确政策范围内�
 | **Contributor（贡献者）** | 通过申请参与活动组织或承担项目责任。 |
 | **Core Contributor（核心贡献者）** | 因持续承担责任和公共事务而获得认可的现有 Contributor。 |
 
-你可以[私下申请成为 Contributor](https://rein-protocol.org/community/contribute/apply)、[通过 GitHub 提议活动、校园行动或技术贡献](https://rein-protocol.org/community/contribute)，也可以[分享免费学习资源](https://rein-protocol.org/community/contribute/resources/submit)。GitHub Issue 是公开的；个人资料请使用私密申请表。[浏览代码仓库和现有 Issue](https://github.com/rein-protocol-foundation/ReinProtocolFoundation)。参与社区本身不产生治理权、所有权、Token 权利或慈善捐赠税务抵扣资格。
+你可以[私下申请成为 Contributor](https://rein-protocol.org/community/contribute/apply)、[通过 GitHub 提议活动、校园行动或技术贡献](https://rein-protocol.org/community/contribute)，也可以[分享免费学习资源](https://rein-protocol.org/community/contribute/resources/submit)。GitHub Issue 是公开的；个人资料请使用私密申请表。[浏览代码仓库和现有 Issue](https://github.com/rein-protocol-foundation/ReinProtocolFoundation)。参与社区本身不产生治理权、所有权或慈善捐赠税务抵扣资格。
 
 [访问社区](https://rein-protocol.org/community) · [阅读社区行为准则](https://rein-protocol.org/community/code-of-conduct)
 
