@@ -1,6 +1,6 @@
 # Rein Protocol Foundation
 
-**让 AI Agent 安全地服务人类与社会。** Rein Protocol 通过社区、开源项目，以及透明性、可观测性和策略控制等方向的研究，推动 AI Agent 的发展。我们是 AI-native 组织，使用 Agent 协助运营和发展 Rein，由人类制定方向并承担责任。
+**让 AI Agent 安全地服务人类与社会。** Rein Protocol 通过社区、开源项目，以及透明性、可观测性和策略控制等方向的研究，推动 AI Agent 的发展。Rein 用 AI Agent 让 AI Agent 变得安全：我们的开源运营超级 Agent Nori 在董事会设定的边界内运营整个非营利组织。
 
 [访问网站](https://rein-protocol.org/) · [阅读创始蓝图](./PROJECT.md) · [加入社区](https://rein-protocol.org/community) · [English](./README.md)
 
@@ -27,7 +27,7 @@ AI Agent 通过工具、软件和任务执行机制，让语言模型能够接�
 
 ## 组织计划如何运作
 
-Rein 是一个 **AI-native 组织**。AI Agents 可以在明确政策范围内协助研究、协调、报告和项目执行。我们也探索如何使用 Agent 监督其他 Agent。人类设定权限边界、审查重要决策，并为结果负责；Agent 不能独立决定组织使命、人员或资源的使用。
+Rein 是一个 **AI-native 组织**。我们的开源运营超级 Agent Nori 在董事会设定的权限和预算内运营组织。董事会对组织使命和资源承担法律责任，决定哪些事项需要由其判断，并可随时介入。Agent 不能独立决定组织使命、人员或资源的使用。
 
 职责由三方分担：承担法律责任的 **Human Board**、提出优先事项并审阅工作的 **社区**，以及在批准权限内运行的 **AI Agents**。预算、重大资助和异常事项由董事会批准。公开报告让决策、支出、成果和失败可供检查。
 

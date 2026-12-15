@@ -3,7 +3,7 @@ import { InstitutionalHomePage } from '@/components/institutional-pages'
 import { foundationStatus } from '@/lib/foundation-status'
 import { githubOrganizationUrl } from '@/lib/github'
 
-const description = 'Rein Protocol Foundation advances AI agent safety through community learning, open-source projects, and research into transparency, monitoring, and human oversight.'
+const description = 'Rein Protocol Foundation uses AI agents to make AI agents safe: transparent, stable, and controllable at runtime without giving up capability.'
 
 export const metadata: Metadata = {
   title: 'AI Agent Safety',

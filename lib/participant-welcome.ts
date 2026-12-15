@@ -26,7 +26,7 @@ export const participantWelcomeHtml = `<!doctype html>
 <tr><td style="padding:16px 24px 12px;font-size:15px;line-height:1.75;">
 <p style="margin:0 0 16px;">Hello {{{USER_NAME}}},</p>
 <p style="margin:0 0 16px;">Thank you for joining the Rein Protocol Foundation community. We’re glad you’re here.</p>
-<p style="margin:0 0 16px;">We’re an AI-native nonprofit organization (NPO) for the Agent age. Our mission is to help AI Agents benefit society, protect human agency, widen access to AI knowledge, and reduce serious AI risks. People remain accountable for our mission and legal responsibilities.</p>
+<p style="margin:0 0 16px;">We’re an AI-native nonprofit organization (NPO) for the Agent age. Our mission is to help AI Agents benefit society, protect human agency, widen access to AI knowledge, and reduce serious AI risks. The Board is legally responsible for our mission and finances; Nori runs day-to-day operations within the limits it sets.</p>
 <h2 style="margin:26px 0 10px;font-family:Georgia,serif;font-size:25px;font-weight:normal;line-height:1.3;">Join the conversation on Discord.</h2>
 <p style="margin:0 0 18px;">Meet other community members, ask questions, share learning materials, and exchange ideas about AI agents.</p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#a83f22" style="border:1px solid #a83f22;mso-padding-alt:13px 22px;"><a href="${communityInvites.discordInviteUrl}" style="display:inline-block;padding:13px 22px;color:#ffffff;font-size:14px;font-weight:bold;line-height:1.4;text-decoration:none;">Join our Discord server →</a></td></tr></table>

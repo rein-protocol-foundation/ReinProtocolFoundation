@@ -2,7 +2,7 @@
 
 [简体中文](./README-zh.md)
 
-**Making AI agents safe for people and society.** Rein Protocol supports AI agent development through community, open-source projects, and research into transparency, observability, and policy controls. We are an AI-native organization: agents help operate and grow Rein, with people setting direction and remaining accountable.
+**Making AI agents safe for people and society.** Rein Protocol supports AI agent development through community, open-source projects, and research into transparency, observability, and policy controls. Rein uses AI agents to make AI agents safe: Nori, our open-source operations super agent, runs the nonprofit's operations within limits the Board sets.
 
 [Explore the website](https://rein-protocol.org/) · [Read the founding blueprint](./PROJECT.md) · [Join the community](https://rein-protocol.org/community)
 
@@ -29,9 +29,9 @@ The current early program direction has two connected priorities. It refines the
 
 ## How the organization is intended to work
 
-Rein is an **AI-native organization**. AI agents help with research, coordination, reporting, and program work within defined policies. We also explore how agents can help monitor other agents. People set limits, review consequential decisions, and remain responsible for outcomes; agents do not gain independent authority over the mission, people, or resources.
+Rein is an **AI-native organization**. Nori, our open-source operations super agent, runs operations within permissions and budgets the Board defines. The Board is legally responsible for the mission and resources, decides what requires its judgment, and can step in at any time. Agents do not gain independent authority over the mission, people, or resources.
 
-Responsibilities are shared between a legally accountable **Human Board**, the **Community**, which proposes priorities and reviews the work, and **AI Agents** operating inside approved limits. The Board approves budgets, major grants, and exceptions. Public reporting makes decisions, spending, outcomes, and failures inspectable.
+Responsibilities are shared between the **Human Board**, which is legally responsible for the organization, the **Community**, which proposes priorities and reviews the work, and **AI Agents** operating inside approved limits. The Board approves budgets, major grants, and exceptions. Public reporting makes decisions, spending, outcomes, and failures inspectable.
 
 [Read about governance](https://rein-protocol.org/governance) · [See the detailed blueprint](./PROJECT.md)
 
