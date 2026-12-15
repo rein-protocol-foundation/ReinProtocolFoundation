@@ -2,7 +2,7 @@
 
 [简体中文](./README-zh.md)
 
-**Making AI agents safe for people and society.** Rein Protocol supports AI agent development through community, open-source projects, and research into transparency, observability, and policy controls. We are an AI-native organization: agents help operate and grow Rein, with people setting direction and remaining accountable.
+**Making AI agents safe for people and society.** Rein Protocol supports AI agent development through community, open-source projects, and research into transparency, observability, and policy controls. Rein uses AI agents to make AI agents safe: Nori, our open-source operations super agent, runs the nonprofit's operations within limits the Board sets.
 
 [Explore the website](https://rein-protocol.org/) · [Read the founding blueprint](./PROJECT.md) · [Join the community](https://rein-protocol.org/community)
 
