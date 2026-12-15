@@ -72,7 +72,7 @@ export function InstitutionalHomePage() {
           <div className="home-projects">
             <article>
               <h3><a href="https://nori.rein-protocol.org/">Nori</a></h3>
-              <p>Nori is Rein’s open-source operations agent. It helps members find learning resources and helps the Board collect proposals and record votes.</p>
+              <p>Nori is Rein’s open-source operations super agent and runs the nonprofit’s operations. It helps members find learning resources and helps the Board collect proposals and record votes.</p>
             </article>
             <article>
               <h3><a href={audioAgentPaper.url}>{audioAgentPaper.title}</a></h3>
@@ -152,7 +152,7 @@ export function ProgramsPage() {
             <section id="open-source" data-reveal>
               <h2>Open source</h2>
               <p>Rein plans to support independent open-source communities that build tools for AI agents and to incubate projects within the Foundation.</p>
-              <p><a href="https://nori.rein-protocol.org/">Nori</a> is Rein’s open-source operations agent. It helps community members find courses and events, and helps the Board collect proposals and record votes. Next, Nori will help set up events and send reminders.</p>
+              <p><a href="https://nori.rein-protocol.org/">Nori</a> is Rein’s open-source operations super agent and runs the nonprofit’s operations. It helps community members find courses and events, and helps the Board collect proposals and record votes. Next, Nori will help set up events and send reminders.</p>
               <TextLink href={githubOrganizationUrl}>Explore Rein’s projects on GitHub</TextLink>
             </section>
           </article>
