@@ -1,4 +1,5 @@
 import 'server-only'
+import { unsubscribeLink, withUnsubscribe } from '@/lib/unsubscribe'
 import { Resend } from 'resend'
 import { getSecretClient, requireSecretClient } from '@/lib/supabase/secret'
 import { isPlausibleEmail } from '@/lib/security'
@@ -30,8 +31,10 @@ export async function sendTransactionalEmail(message: Message) {
   let deliveryLogged = false
   try {
     const { data, error } = await resend.emails.send(message.template
-      ? { from, to: message.to, subject: message.subject, template: message.template }
-      : { from, to: message.to, subject: message.subject, html: message.html ?? '' })
+      ? { from, to: message.to, subject: message.subject, template: {
+        ...message.template, variables: { ...message.template.variables, UNSUBSCRIBE_URL: unsubscribeLink(message.to) },
+      } }
+      : { from, to: message.to, subject: message.subject, html: withUnsubscribe(message.html ?? '', message.to) })
     if (client) {
       await client.from('email_deliveries').insert({
         recipient_email: message.to.toLowerCase(), category: message.category,
