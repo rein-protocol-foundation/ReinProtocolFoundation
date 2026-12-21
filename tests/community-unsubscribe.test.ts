@@ -85,3 +85,12 @@ it('limits server-side key derivation to production and separates the applicatio
   vi.stubEnv('DATABASE_ENVIRONMENT', 'dev')
   expect(unsubscribeKey()).toBe('')
 })
+
+it('offers a clickable demonstration without changing a real subscription', async () => {
+  const sample = 'https://www.rein-protocol.org/api/community/unsubscribe?preview=1'
+  expect(await GET(new Request(sample)).text()).toContain('Preview only')
+  expect(await (await submit(sample, 'confirm=yes')).text()).toContain('No subscription was changed')
+  expect((await submit(url() + '&preview=1')).status).toBe(400)
+  expect((await submit(sample)).status).toBe(400)
+  expect(from).not.toHaveBeenCalled()
+})

@@ -99,7 +99,19 @@ frame.addEventListener('load',()=>{
   const doc=frame.contentDocument;if(!doc?.body)return;
   sizeFrame=()=>{const style=frame.contentWindow.getComputedStyle(doc.body);const margins=parseFloat(style.marginTop)+parseFloat(style.marginBottom);const height=Math.ceil(Math.max(doc.body.getBoundingClientRect().height,doc.body.scrollHeight)+margins+2);frame.style.height=height+'px';};
   observer=new ResizeObserver(sizeFrame);observer.observe(doc.body);sizeFrame();
-  doc.addEventListener('click',event=>{const link=event.target.closest('a');if(link){event.preventDefault();byId('link-target').textContent='链接目标：'+link.getAttribute('href');byId('link-target').hidden=false;}});
+  doc.addEventListener('click',event=>{
+    const link=event.target.closest('a');if(!link)return;
+    event.preventDefault();
+    const target=byId('link-target'),url=link.getAttribute('href');
+    target.textContent='链接目标：'+url;target.hidden=false;
+    if(url==='https://www.rein-protocol.org/api/community/unsubscribe?preview=1'){
+      const demo=element('button','Unsubscribe');
+      demo.type='button';
+      target.replaceChildren('退订演示 · Stop weekly updates and other community announcements. Security and requested service emails will continue. ',demo);
+      demo.addEventListener('click',()=>{target.textContent='演示完成 · You are unsubscribed from community emails. 没有更改任何真实订阅。';});
+      demo.focus();
+    }
+  });
   doc.addEventListener('submit',event=>event.preventDefault());
 });
 function setWidth(mobile){byId('frame-wrap').classList.toggle('mobile',mobile);byId('mobile').setAttribute('aria-pressed',String(mobile));byId('desktop').setAttribute('aria-pressed',String(!mobile));requestAnimationFrame(()=>sizeFrame?.());}

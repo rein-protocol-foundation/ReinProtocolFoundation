@@ -15,12 +15,20 @@ function address(request: Request) {
 const invalid = () => page('This link is invalid. Contact admin@rein-protocol.org to unsubscribe.', 400)
 
 // Mail scanners may open links. Only explicit form submissions can change preferences.
+const demo = (request: Request) => new URL(request.url).searchParams.get('preview') === '1'
+const prompt = '<p>Stop weekly updates and other community announcements. Security and requested service emails will continue.</p><form method="post"><button name="confirm" value="yes">Unsubscribe</button></form>'
 export function GET(request: Request) {
+  if (demo(request)) return page('<strong>Preview only. No subscription will change.</strong>' + prompt)
   if (!address(request)) return invalid()
-  return page('<p>Stop weekly updates and other community announcements. Security and requested service emails will continue.</p><form method="post"><button name="confirm" value="yes">Unsubscribe</button></form>')
+  return page(prompt)
 }
 
 export async function POST(request: Request) {
+  if (demo(request)) {
+    const form = await request.formData().catch(() => null)
+    if (new URL(request.url).searchParams.has('t') || form?.get('confirm') !== 'yes') return invalid()
+    return page('Preview complete. No subscription was changed.')
+  }
   const email = address(request)
   if (!email) return invalid()
   const form = await request.formData().catch(() => null)
