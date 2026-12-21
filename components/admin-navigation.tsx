@@ -31,6 +31,7 @@ const groups = [
       ['/admin/guide/contributor-conversation', 'Guide'],
       ['/admin/settings', 'Settings'],
       ['/admin/organization-email', 'Organization email'],
+      ['/admin/email-templates', 'Email templates'],
       ['/admin/audit-log', 'Audit'],
     ],
   },
@@ -60,6 +61,8 @@ export function AdminNavigation() {
         <div className="admin-nav__group" key={group.label}>
           <p className="admin-nav__label">{t(group.label)}</p>
           {group.links.map(([href, label]) => {
+            // The gallery is a standalone HTML document served by a route handler.
+            if (href === '/admin/email-templates') return <a key={href} href={href}>{t(label)}</a>
             const active = isActivePath(pathname, href)
             return <Link href={href} key={href} aria-current={active ? 'page' : undefined}>{t(label)}</Link>
           })}

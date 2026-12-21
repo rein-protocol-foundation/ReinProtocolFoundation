@@ -17,7 +17,7 @@ test('the old shell address leads to the generated gallery, including a manual f
     const gallery = new JSDOM(readFileSync(destination, 'utf8'))
     try {
       const data = JSON.parse(gallery.window.document.getElementById('email-data').textContent)
-      assert.equal(data.catalog.length, 23)
+      assert.equal(data.catalog.length, 24)
       assert.ok(data.catalog.some(email => email.id === 'participant-welcome'))
       assert.ok(data.catalog.some(email => email.id === 'contributor-welcome'))
       assert.equal(data.catalog.find(email => email.id === 'discord-community-launch')?.status, '草稿 · 未发送')
@@ -30,12 +30,13 @@ test('the old shell address leads to the generated gallery, including a manual f
   }
 })
 
-test('opening the generated file initializes the directory and every preview body', () => {
+for (const url of [galleryUrl.href, 'https://www.rein-protocol.org/admin/email-templates#weekly-updates']) {
+test('opening ' + new URL(url).protocol + ' initializes the directory and every preview body', () => {
   const errors = []
   const virtualConsole = new VirtualConsole()
   virtualConsole.on('jsdomError', error => errors.push(error.message))
   const gallery = new JSDOM(readFileSync(galleryUrl, 'utf8'), {
-    url: galleryUrl.href,
+    url,
     runScripts: 'dangerously',
     virtualConsole,
     beforeParse(window) {
@@ -46,10 +47,10 @@ test('opening the generated file initializes the directory and every preview bod
   try {
     const { document, Event } = gallery.window
     const get = id => document.getElementById(id)
-    assert.equal(get('total').textContent, '23')
-    assert.equal(get('template-title').textContent, 'Community Welcome')
+    assert.equal(get('total').textContent, '24')
+    assert.equal(get('template-title').textContent, url === galleryUrl.href ? 'Community Welcome' : 'Weekly Updates · 基金会周报')
     const buttons = [...document.querySelectorAll('.template-button')]
-    assert.equal(buttons.length, 23)
+    assert.equal(buttons.length, 24)
     for (const button of buttons) {
       button.click()
       assert.equal(get('template-title').textContent, button.textContent)
@@ -63,6 +64,11 @@ test('opening the generated file initializes the directory and every preview bod
         preview.window.close()
       }
     }
+    document.querySelector('[data-id="weekly-updates"]').click()
+    if (url !== galleryUrl.href) assert.equal(gallery.window.location.hash, '#weekly-updates')
+    assert.match(get('preview').srcdoc, /Unsubscribe from community emails/)
+    assert.match(get('preview').srcdoc, /CMO Nori/)
+    assert.doesNotMatch(get('preview').srcdoc, /{{|mailto:|[?&]t=/)
     get('search').value = 'Welcome'
     get('search').dispatchEvent(new Event('input'))
     assert.equal(document.querySelectorAll('.template-button').length, 2)
@@ -76,3 +82,4 @@ test('opening the generated file initializes the directory and every preview bod
     gallery.window.close()
   }
 })
+}

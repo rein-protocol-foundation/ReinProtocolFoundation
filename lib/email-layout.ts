@@ -8,6 +8,8 @@ type ReinEmailLayout = {
   heading: string
   bodyHtml: string
   footerNote: string
+  editor?: string
+  includeGithub?: boolean
 }
 
 export function escapeEmailHtml(value: string) {
@@ -18,7 +20,7 @@ export function emailActionButton(label: string, url: string) {
   return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;"><tr><td bgcolor="#a83f22" style="border:1px solid #a83f22;mso-padding-alt:13px 22px;"><a href="${escapeEmailHtml(url)}" style="display:inline-block;padding:13px 22px;color:#ffffff;font-size:14px;font-weight:bold;line-height:1.4;text-decoration:none;">${escapeEmailHtml(label)} →</a></td></tr></table>`
 }
 
-export function reinEmailLayout({ title, preheader, kicker, heading, bodyHtml, footerNote }: ReinEmailLayout) {
+export function reinEmailLayout({ title, preheader, kicker, heading, bodyHtml, footerNote, editor, includeGithub = true }: ReinEmailLayout) {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeEmailHtml(title)}</title><style>@media only screen and (max-width:480px){.rein-brand{padding:16px 8px 16px 16px!important}.rein-logo-cell{width:48px!important}.rein-mark{width:48px!important;height:48px!important}.rein-wordmark{padding-left:10px!important;font-size:11px!important;letter-spacing:1px!important}.rein-bridge{height:80px!important;background-size:220px 110px!important}}</style></head>
@@ -42,12 +44,12 @@ export function reinEmailLayout({ title, preheader, kicker, heading, bodyHtml, f
 </td></tr>
 <tr><td style="padding:16px 24px 12px;font-size:15px;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">
 ${bodyHtml}
-<p style="margin:24px 0 20px;">Warmly,<br><strong>Rein Protocol Foundation</strong></p>
+<p style="margin:24px 0 20px;">Warmly,<br>${editor ? escapeEmailHtml(editor) + '<br>' : ''}<strong>Rein Protocol Foundation</strong></p>
 </td></tr>
 <tr><td style="padding:20px 24px 24px;border-top:1px solid #d5c7b1;color:#75695e;font-size:11px;line-height:1.65;">
 <p style="margin:0 0 10px;">${escapeEmailHtml(footerNote)}</p>
 <p style="margin:0 0 10px;"><a style="color:#75695e;" href="mailto:admin@rein-protocol.org?subject=Unsubscribe">Unsubscribe from community emails</a></p>
-<p style="margin:0;"><a href="https://www.rein-protocol.org/" style="color:#75695e;">rein-protocol.org</a> · <a href="https://www.rein-protocol.org/privacy" style="color:#75695e;">Privacy</a> · ${githubEmailFooter}</p>
+<p style="margin:0;"><a href="https://www.rein-protocol.org/" style="color:#75695e;">rein-protocol.org</a> · <a href="https://www.rein-protocol.org/privacy" style="color:#75695e;">Privacy</a>${includeGithub ? ' · ' + githubEmailFooter : ''}</p>
 </td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`
