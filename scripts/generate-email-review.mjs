@@ -69,7 +69,7 @@ catalog.push({
   id: 'weekly-updates', title: 'Weekly Updates · 基金会周报', group: 'welcome',
   description: 'CMO Nori 每周起草，发送前须由指定管理员在 Slack 审批。这是排版示例，本期原稿请在 #nori-marketing 查看。',
   status: '示例 · 不会发送', source: 'lib/weekly-updates.ts · Nori',
-  variables: { week: weeklyUpdatesSample.week, body: '示例正文', unsubscribe: '演示链接，不会退订' },
+  variables: { issueDate: weeklyUpdatesSample.issueDate, body: '示例正文', unsubscribe: '演示链接，不会退订' },
   subject: weeklyUpdatesSample.subject, html: weeklyUpdatesSample.html,
 })
 applicationEmail('discord-community-launch', 'Discord 上线通知 · Nori Agent', 'welcome', 'discordCommunityLaunchTemplate', [name], null,

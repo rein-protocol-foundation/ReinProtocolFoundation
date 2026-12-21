@@ -69,6 +69,13 @@ test('opening ' + new URL(url).protocol + ' initializes the directory and every 
     assert.match(get('preview').srcdoc, /Unsubscribe from community emails/)
     assert.match(get('preview').srcdoc, /CMO Nori/)
     assert.doesNotMatch(get('preview').srcdoc, /{{|mailto:|[?&]t=/)
+    const frame = get('preview')
+    frame.contentDocument.body.innerHTML = frame.srcdoc
+    frame.dispatchEvent(new Event('load'))
+    frame.contentDocument.querySelector('a[href$="?preview=1"]').click()
+    assert.match(get('link-target').textContent, /Stop weekly updates/)
+    get('link-target').querySelector('button').click()
+    assert.match(get('link-target').textContent, /没有更改任何真实订阅/)
     get('search').value = 'Welcome'
     get('search').dispatchEvent(new Event('input'))
     assert.equal(document.querySelectorAll('.template-button').length, 2)
