@@ -17,7 +17,7 @@
 </head>
 <body>
 <a href="#review" class="skip">跳到邮件预览</a>
-<header class="masthead"><div><p class="eyebrow">REIN PROTOCOL FOUNDATION / CORRESPONDENCE</p><h1>邮件模板审阅</h1><p>欢迎与社区动态、对外联络、业务通知及账号安全，在这里一起查看。</p></div><div class="total"><strong id="total">—</strong><span>模板与变体 / 4 组</span></div></header>
+<header class="masthead"><div><a id="back" hidden style="color:var(--accent);font-size:14px" href="/admin">← 返回管理后台</a><p class="eyebrow">REIN PROTOCOL FOUNDATION / CORRESPONDENCE</p><h1>邮件模板审阅</h1><p>欢迎与社区动态、对外联络、业务通知及账号安全，在这里一起查看。</p></div><div class="total"><strong id="total">—</strong><span>模板与变体 / 4 组</span></div></header>
 <div class="workspace">
 <aside class="directory" aria-label="邮件模板目录">
 <label class="search-label" for="search">查找邮件</label><input class="search" id="search" type="search" placeholder="名称、用途或主题…" autocomplete="off"><p class="search-count" id="search-count" aria-live="polite"></p><nav id="navigation" aria-label="按用途浏览模板"></nav><p class="empty" id="empty" hidden>没有找到匹配的模板。试试 “Welcome” 或 “验证”。</p>
@@ -46,6 +46,7 @@ let selected = null;
 let observer;
 let sizeFrame;
 byId('total').textContent = catalog.length;
+if(location.pathname==='/admin/email-templates')byId('back').hidden=false;
 function element(tag, text, className) { const el=document.createElement(tag); if(text)el.textContent=text; if(className)el.className=className; return el; }
 function renderNavigation() {
   const query=byId('search').value.trim().toLocaleLowerCase();

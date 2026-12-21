@@ -25,6 +25,7 @@ function moduleUrl(url) {
 }
 
 const templates = await import(moduleUrl(new URL('lib/email-templates.ts', root)))
+const { weeklyUpdatesLayout, weeklyUpdatesSample } = await import(moduleUrl(new URL('lib/weekly-updates.ts', root)))
 const { supabaseAuthEmailPreviews } = await import(moduleUrl(new URL('lib/supabase-auth-email.ts', root)))
 
 // Read subjects from the actual senders without executing their server-side imports.
@@ -64,6 +65,13 @@ function applicationEmail(id, title, group, renderer, args, sender, description,
 }
 applicationEmail('participant-welcome', 'Community Welcome', 'welcome', 'participantConfirmationTemplate', [name], 'sendParticipantConfirmation',
   '社区用户登记后发送。包含 Discord 邀请链接，以及学习和参与入口。', { USER_NAME: name })
+catalog.push({
+  id: 'weekly-updates', title: 'Weekly Updates · 基金会周报', group: 'welcome',
+  description: 'CMO Nori 每周起草，发送前须由指定管理员在 Slack 审批。这是排版示例，本期原稿请在 #nori-marketing 查看。',
+  status: '示例 · 不会发送', source: 'lib/weekly-updates.ts · Nori',
+  variables: { week: weeklyUpdatesSample.week, body: '示例正文', unsubscribe: '演示链接，不会退订' },
+  subject: weeklyUpdatesSample.subject, html: weeklyUpdatesSample.html,
+})
 applicationEmail('discord-community-launch', 'Discord 上线通知 · Nori Agent', 'welcome', 'discordCommunityLaunchTemplate', [name], null,
   '面向所有已注册 Community Member 的社区公告草稿：Discord 已上线，邀请成员加入并与 Nori Agent 互动。仅供审阅，尚未接入发送。',
   { USER_NAME: name }, { status: '草稿 · 未发送', subject: templates.discordCommunityLaunchSubject })
@@ -160,6 +168,7 @@ const launchPreview = launchImport.replaceAll('https://www.rein-protocol.org/ima
   .replaceAll('https://www.rein-protocol.org/brand/', '../../public/brand/')
 for (const [path, content] of [
   ['docs/outreach/email-templates.html', html],
+  ['docs/outreach/weekly-updates-template.html', weeklyUpdatesLayout],
   ['docs/outreach/github-organization-launch-preview.html', githubPreview],
   ['docs/outreach/github-organization-launch-resend.html', githubImport],
   ['docs/outreach/discord-community-launch-preview.html', launchPreview],

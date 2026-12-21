@@ -1,4 +1,5 @@
 export const adminChineseMessages: Record<string, string> = {
+  "Email templates": "邮件模板",
   "Organization email": "组织邮箱",
   "Create @rein-protocol.org addresses and forward incoming mail to verified inboxes.": "创建 @rein-protocol.org 地址，并将来信转发至已验证的邮箱。",
   "Stage and production manage the same live organization email addresses. This creates inbound forwarding, not a separate inbox or outbound email account.": "Stage 与生产环境管理同一组真实组织邮箱。本功能提供来信转发，不创建独立收件箱或发信账户。",
