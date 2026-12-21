@@ -75,3 +75,13 @@ it('returns only blinded historical opt-outs to an authenticated sender and fail
     expect((await list(request)).status).toBe(503)
   } finally { vi.unstubAllGlobals() }
 })
+
+it('limits server-side key derivation to production and separates the application secret', async () => {
+  const { unsubscribeKey } = await import('@/lib/unsubscribe')
+  vi.stubEnv('COMMUNITY_UNSUBSCRIBE_KEY', '')
+  vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_synthetic_test_only')
+  expect(unsubscribeKey()).toMatch(/^[a-f0-9]{64}$/)
+  expect(GET(new Request(url())).status).toBe(200)
+  vi.stubEnv('DATABASE_ENVIRONMENT', 'dev')
+  expect(unsubscribeKey()).toBe('')
+})

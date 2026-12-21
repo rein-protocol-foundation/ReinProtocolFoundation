@@ -1,3 +1,4 @@
+import { unsubscribeKey } from '@/lib/unsubscribe'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { databaseEnvironment } from '@/lib/supabase/database-names'
 
@@ -5,7 +6,7 @@ const headers = { 'Cache-Control': 'private, no-store' }
 
 // The Nori host has a send-only key. Never return contact addresses or the site's Resend credential.
 export async function POST(request: Request) {
-  const key = process.env.COMMUNITY_UNSUBSCRIBE_KEY ?? ''
+  const key = unsubscribeKey()
   const apiKey = process.env.RESEND_API_KEY
   if (databaseEnvironment() !== 'prod' || !/^[a-f0-9]{64}$/i.test(key) || !apiKey) {
     return new Response(null, { status: 503, headers })
