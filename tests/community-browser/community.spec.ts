@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import communityInvites from '../../lib/community-invites.json' with { type: 'json' }
 
 test('register with email, reach Discord, and dismiss the dialog by keyboard', async ({ page }) => {
   await page.goto('/')
@@ -38,6 +39,19 @@ test('community navigation fits and remains usable during a calendar outage', as
   await page.getByRole('button', { name: 'Apply filters' }).click()
   await expect(page).toHaveURL(/language=zh-CN&coding=none/)
   await expect(page.getByText('No resources match this selection.')).toBeVisible()
+})
+
+test('the Lark invitation and its QR code are accessible on the community page', async ({ page }) => {
+  await page.goto('/community')
+  const invitation = page.getByRole('link', { name: 'Join Rein Community on Lark' })
+  await expect(invitation).toBeVisible()
+  await expect(invitation).toHaveAttribute('href', communityInvites.larkInviteUrl)
+  const qrCode = page.getByRole('img', { name: 'Scan in the Lark mobile app to join Rein Community' })
+  await expect(qrCode).toBeHidden()
+  await page.getByText('Show Lark invitation QR code', { exact: true }).click()
+  await expect(qrCode).toBeVisible()
+  await expect(qrCode).toHaveJSProperty('naturalWidth', 1372)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 })
 
 test('shared homepage registration link stays on the form after people load', async ({ page }) => {
