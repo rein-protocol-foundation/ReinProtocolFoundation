@@ -9,10 +9,11 @@ import { DiscordInvitation } from '@/components/discord-invitation'
 import { ContributionPaths } from '@/components/contribution-paths'
 import { ParticipantForm } from '@/components/forms/participant-form'
 import { PeopleDirectory } from '@/components/people-directory'
+import { larkInviteUrl } from '@/lib/community-invites.json'
 import { getNextPublishedSession } from '@/lib/community/data'
 import type { PeopleQuery } from '@/lib/people/directory'
 
-export const metadata: Metadata = { alternates: { canonical: '/community' }, title: 'AI Agent Community', description: 'Connect with people working with AI agents on Discord, find events and learning resources, and share your work.' }
+export const metadata: Metadata = { alternates: { canonical: '/community' }, title: 'AI Agent Community', description: 'Connect with people working with AI agents on Discord and Lark, find events and learning resources, and share your work.' }
 export const maxDuration = 60
 
 async function NextEvent() {
@@ -40,8 +41,13 @@ export default function CommunityPage({ searchParams }: { searchParams: Promise<
       <div className="page-shell community-hero__grid">
         <div className="community-hero__content">
           <h1 id="community-title">The Rein community</h1>
-          <p className="community-hero__lead">Meet people working with AI agents. Ask questions on Discord, share your projects, or get feedback from peers.</p>
+          <p className="community-hero__lead">Meet people working with AI agents. Ask questions, share your projects, and get feedback on Discord or Lark.</p>
           <DiscordInvitation />
+          <a className="quiet-action community-lark-link" href={larkInviteUrl}>Join Rein Community on Lark <span aria-hidden="true">↗</span></a>
+          <details className="community-lark-qr">
+            <summary>Show Lark invitation QR code</summary>
+            <img src="/community/rein-lark-qr.png" alt="Scan in the Lark mobile app to join Rein Community" width={1372} height={1456} loading="lazy" />
+          </details>
         </div>
         <figure className="community-hero__figure">
           <img

@@ -124,7 +124,7 @@ test.describe('Community learning resources', () => {
 test.describe('Community contribution and policies', () => {
   test('contribution actions appear once, after the community introduction', async ({ page }) => {
     await page.goto('/community')
-    await expect(page.locator('.community-hero a')).toHaveText(/Join our Discord server/)
+    await expect(page.locator('.community-hero').getByRole('link', { name: /Join our Discord server/ })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Submit a resource', exact: true })).toHaveCount(1)
     await expect(page.getByRole('link', { name: 'Event proposal', exact: true })).toHaveCount(1)
     await expect(page.getByRole('link', { name: 'Apply privately', exact: true })).toHaveCount(1)

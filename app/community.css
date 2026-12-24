@@ -255,6 +255,34 @@
   justify-self: start;
 }
 
+.community-lark-link {
+  justify-self: start;
+  margin-top: .5rem;
+}
+
+.community-lark-qr {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.community-lark-qr summary {
+  min-height: 2.75rem;
+  padding-block: .75rem;
+  color: var(--ink-soft);
+  font-size: .78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.community-lark-qr img {
+  display: block;
+  width: min(100%, 21.5rem);
+  height: auto;
+  margin-top: .5rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+
 .dialog-dismiss {
   min-height: 44px;
   padding-inline: .5rem;
