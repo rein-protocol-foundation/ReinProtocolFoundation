@@ -366,6 +366,37 @@ export async function createEvent(formData: FormData) {
   revalidatePath('/admin/gather')
 }
 
+// Keep planning metadata independent of the public event and its publication controls.
+async function saveEventBudget(formData: FormData) {
+  const { service, user } = await requireAdmin()
+  const id = value(formData, 'event_id')
+  assertUuid(id)
+  const amounts = formData.getAll('amount_minor')
+  const currencies = formData.getAll('currency')
+  const revisions = formData.getAll('budget_revision')
+  if (formData.getAll('event_id').length !== 1 || revisions.length !== 1 || typeof revisions[0] !== 'string' ||
+      amounts.length !== 1 || currencies.length !== 1 ||
+      typeof amounts[0] !== 'string' || typeof currencies[0] !== 'string') {
+    throw new Error('Invalid budget fields. Refresh the page and try again.')
+  }
+  const amount = amounts[0].trim()
+  const currency = currencies[0].trim()
+  // Only two explicitly blank controls clear a record. Zero is a real amount.
+  const clear = !amount && !currency
+  if (!clear && (!/^\d+$/.test(amount) || Number(amount) > 2_147_483_647 || !/^[a-zA-Z]{3}$/.test(currency))) {
+    throw new Error('Enter a whole amount in minor units and a three-letter currency code, or clear both fields.')
+  }
+  const revision = revisions[0]
+  if (revision) assertUuid(revision)
+  const { data, error } = await service.rpc('save_event_budget', {
+    p_event_id: id, p_actor_id: user.id, p_revision: revision || null,
+    p_amount_minor: clear ? null : Number(amount), p_currency: clear ? null : currency.toUpperCase(),
+  })
+  if (error || data == null) throw new Error('Could not save the private budget. Reload the event to check the stored value.')
+  if (data !== true) throw new Error('This budget changed. Reload the event before editing it again.')
+  revalidatePath(`/admin/gather/${id}`)
+}
+
 export async function setEventPublication(formData: FormData) {
   const { service } = await requireAdmin(); const id = value(formData, 'id'); const status = value(formData, 'status')
   if (!['draft','published','cancelled','archived'].includes(status)) throw new Error('Invalid event status.')
@@ -434,6 +465,7 @@ export type AdminFormActionId =
   | 'resend_contributor_verification'
   | 'restore_application'
   | 'review_resource_submission'
+  | 'save_event_budget'
   | 'save_agent_settings'
   | 'save_setting'
   | 'set_contact_roles'
@@ -464,6 +496,7 @@ const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promis
   resend_contributor_verification: resendContributorVerification,
   restore_application: restoreApplication,
   review_resource_submission: reviewResourceSubmission,
+  save_event_budget: saveEventBudget,
   save_agent_settings: saveAgentSettings,
   save_setting: saveSetting,
   set_contact_roles: setContactRoles,

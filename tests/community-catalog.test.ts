@@ -78,7 +78,7 @@ describe('authenticated catalog data queries', () => {
     const url = state.urls[0]
     expect(url.pathname).toBe('/rest/v1/dev_events')
     expect(url.searchParams.get('select')).toContain('event_sessions:dev_event_sessions!inner(starts_at,ends_at)')
-    expect(url.searchParams.get('select')).not.toMatch(/approval_reference|image_permission_notes|\*/)
+    expect(url.searchParams.get('select')).not.toMatch(/approval_reference|budget|amount_minor|currency|image_permission_notes|\*/)
     expect(url.searchParams.get('publication_status')).toBe('eq.published')
     expect(url.searchParams.getAll('event_sessions.starts_at')).toEqual(['gte.2026-10-31T00:00:00-07:00', 'lt.2026-11-02T00:00:00-08:00'])
     expect(url.searchParams.get('city')).toBe('ilike.%San Francisco%')
@@ -99,12 +99,14 @@ describe('authenticated catalog data queries', () => {
     expect(missing).toMatchObject({ ok: true, status: 'not_found', items: [] })
     expect(state.urls[0].searchParams.get('id')).toBe(`eq.${ID}`)
     expect(state.urls[0].searchParams.get('publication_status')).toBe('eq.published')
-    state.rows = [{ ...event(), body: 'Official description', approval_reference: 'private' }]
+    state.rows = [{ ...event(), body: 'Official description', approval_reference: 'private', event_budgets: { amount_minor: 100, currency: 'USD' } }]
     const response = await queryCommunityCatalog('community_event_get', { id: ID })
     expect(response).toMatchObject({ ok: true, items: [{ body: 'Official description' }] })
     expect(JSON.stringify(response)).not.toContain('private')
     expect(state.urls[1].searchParams.has('event_sessions.starts_at')).toBe(false)
     expect(state.urls[1].searchParams.get('select')).not.toContain('!inner')
+    expect(state.urls[1].searchParams.get('select')).not.toMatch(/budget|amount_minor|currency/)
+    expect(JSON.stringify(response)).not.toMatch(/budget|amount_minor|currency|USD/)
   })
 
   it.each([
