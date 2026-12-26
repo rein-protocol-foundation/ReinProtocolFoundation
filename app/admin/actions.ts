@@ -88,6 +88,23 @@ export async function addDirectMember(formData: FormData) {
   revalidatePath('/admin')
 }
 
+async function openSlackRecovery(formData: FormData) {
+  const { user, service } = await requireAdmin()
+  const linkId = value(formData, 'link_id')
+  const target = value(formData, 'target_contact_id')
+  const expectedUser = value(formData, 'expected_user')
+  const reason = value(formData, 'reason')
+  assertUuid(linkId)
+  assertUuid(target)
+  if (!expectedUser || value(formData, 'reviewed') !== 'yes') throw new Error('Confirm Slack ownership and the registered identity.')
+  if (reason.length < 10 || reason.length > 500) throw new Error('Enter a review reason of 10 to 500 characters.')
+  const { data, error } = await service.rpc('admin_open_slack_recovery', {
+    p_admin: user.id, p_link_id: linkId, p_target: target, p_expected_user: expectedUser, p_reason: reason,
+  })
+  if (error || data !== true) throw new Error('Could not reopen verification. Check the account, eligibility and any open window.')
+  revalidatePath('/admin/identities')
+}
+
 export async function setContactRoles(formData: FormData) {
   const { user, service } = await requireAdmin()
   const contactId = value(formData, 'contact_id')
@@ -452,6 +469,7 @@ export async function saveAgentSettings(formData: FormData) {
 }
 
 export type AdminFormActionId =
+  | 'open_slack_recovery'
   | 'add_direct_member'
   | 'add_event_session'
   | 'create_contributor'
@@ -483,6 +501,7 @@ export type AdminFormActionState = {
 }
 
 const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promise<unknown>> = {
+  open_slack_recovery: openSlackRecovery,
   add_direct_member: addDirectMember,
   add_event_session: addEventSession,
   create_contributor: createContributor,

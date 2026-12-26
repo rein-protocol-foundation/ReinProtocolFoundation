@@ -87,7 +87,8 @@ export async function POST(request: Request) {
     return failure(refuse('binding_not_verified', 403))
   }
 
-  const { data, error: rpcError } = await client.rpc('rein_complete_platform_link', {
+  const { data, error: rpcError } = await client.rpc('rein_complete_verified_link', {
+    p_assertion_hash: hashValue(parsed.data.proof.assertion),
     p_session_token_hash: session.session_token_hash,
     p_binding_code_hash: bindingCodeHash,
     p_validity: BINDING_VALIDITY,

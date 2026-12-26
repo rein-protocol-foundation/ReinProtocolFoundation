@@ -337,6 +337,7 @@ describe('POST /api/identity/link/start', () => {
     expect(issueLinkSession).toHaveBeenCalledWith(
       { platform: 'slack', workspaceId: 'T1', platformUserId: 'U1', channelId: 'C1' },
       'rein-caller-1',
+      hashValue(proof.assertion),
     )
   })
 
@@ -469,7 +470,8 @@ describe('POST /api/identity/link/complete', () => {
     })
     expect(db.rpcCalls).toHaveLength(1)
     const call = db.rpcCalls[0]
-    expect(call.name).toBe('rein_complete_platform_link')
+    expect(call.name).toBe('rein_complete_verified_link')
+    expect(call.args.p_assertion_hash).toBe(hashValue(proof.assertion))
     expect(call.args.p_session_token_hash).toBe('hash-of-session')
     expect(call.args.p_binding_code_hash).toBe(hashValue('rein-code'))
     expect(call.args.p_actor_type).toBe('agent')
@@ -702,6 +704,7 @@ describe('POST /api/ingress/relay', () => {
         platformUserId: 'U1',
         channelId: 'C1',
         eventId: 'E1',
+        eventAt: new Date(Number(body.event_ts) * 1000).toISOString(),
         source: 'relay',
       }),
     )
@@ -813,6 +816,7 @@ describe('POST /api/ingress/slack/events', () => {
         platformUserId: 'U1',
         channelId: 'C1',
         eventId: 'Ev1',
+        eventAt: new Date(Number(slackHeaders['x-slack-request-timestamp']) * 1000).toISOString(),
         source: 'http_signature',
       }),
     )

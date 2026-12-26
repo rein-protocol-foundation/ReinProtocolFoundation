@@ -117,6 +117,7 @@ export async function POST(request: Request) {
     platformUserId: tuple.platformUserId,
     channelId: tuple.channelId,
     eventId: tuple.eventId,
+    eventAt: new Date(Number(request.headers.get('x-slack-request-timestamp')) * 1000).toISOString(),
     source: 'http_signature',
     payloadDigest: hashValue(rawBody),
   })

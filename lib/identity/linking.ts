@@ -51,6 +51,7 @@ export interface LinkSession {
 export async function issueLinkSession(
   tuple: LinkTuple,
   createdByCallerId: string | null,
+  openingAssertionHash: string,
 ): Promise<{ ok: true; session: LinkSession } | { ok: false; reason: string }> {
   const client = getSecretClient()
   if (!client) return { ok: false, reason: 'not_configured' }
@@ -64,6 +65,7 @@ export async function issueLinkSession(
     platform_channel_id: tuple.channelId,
     session_token_hash: hashValue(sessionToken),
     created_by_caller_id: createdByCallerId,
+    opening_assertion_hash: openingAssertionHash,
     expires_at: expiresAt,
   })
   if (error) return { ok: false, reason: 'unavailable' }

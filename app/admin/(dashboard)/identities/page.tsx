@@ -1,3 +1,4 @@
+import { SlackRecoveryForm } from '@/components/slack-recovery-form'
 import { AdminForm } from '@/components/admin-form'
 import { AdminIdentityAuthorizationForm } from '@/components/admin-identity-authorization-form'
 import { AdminSubmitButton } from '@/components/admin-submit-button'
@@ -90,6 +91,21 @@ export default async function IdentitiesPage({ searchParams }: { searchParams: P
   if (contactsError) throw contactsError
 
   const contacts = (rawContacts ?? []) as ContactRow[]
+  // A revoked account can predate the recent-contact list, including when
+  // its former contact has been soft deleted. Only expand on an exact ID.
+  if (/^[uw][a-z0-9]{6,14}$/i.test(search)) {
+    const matches = await service.from('rein_platform_links').select('contact_id')
+      .eq('platform', 'slack').eq('platform_user_id', search.toUpperCase()).eq('status', 'revoked')
+    if (matches.error) throw matches.error
+    const known = new Set(contacts.map(contact => contact.id))
+    const missing = (matches.data ?? []).map(row => row.contact_id).filter(id => !known.has(id))
+    if (missing.length) {
+      const earlier = await service.from('community_contacts')
+        .select('id,first_source,created_at,last_seen_at,deleted_at').in('id', missing)
+      if (earlier.error) throw earlier.error
+      contacts.push(...(earlier.data ?? []))
+    }
+  }
   const contactIds = contacts.map((contact) => contact.id)
   const empty = { data: [], error: null }
   const [identityResult, participantResult, contributorResult, peopleResult, linkResult] = contactIds.length
@@ -213,6 +229,9 @@ export default async function IdentitiesPage({ searchParams }: { searchParams: P
                   <section className="admin-record__section">
                     <h2>{t('Platform links')}</h2>
                     {contactLinks.length ? <ul>{contactLinks.map((link) => <li key={link.id}><strong>{link.platform}</strong> · {label(link.status)}<br /><small>{t('Workspace')} {link.platform_workspace_id} · {t('User')} {link.platform_user_id}<br />{t('Verified')} {displayDate(link.verified_at, locale)} · {t('expires')} {displayDate(link.validity_expires_at, locale)}{link.revoked_at ? ` · ${t('revoked')} ${displayDate(link.revoked_at, locale)}${link.revoked_reason ? ` (${link.revoked_reason})` : ''}` : ''}</small></li>)}</ul> : <p>{t('No Slack or Discord account is linked.')}</p>}
+                    {contactLinks.filter(link => link.platform === 'slack' && link.status === 'revoked').map(link => (
+                      <SlackRecoveryForm key={link.id} linkId={link.id} workspace={link.platform_workspace_id} account={link.platform_user_id} />
+                    ))}
                   </section>
 
                   <section className="admin-record__section">
