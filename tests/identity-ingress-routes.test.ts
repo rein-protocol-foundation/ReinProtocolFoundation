@@ -770,7 +770,7 @@ describe('POST /api/ingress/slack/events', () => {
     type: 'event_callback',
     team_id: 'T1',
     event_id: 'Ev1',
-    event: { type: 'app_mention', user: 'U1', channel: 'C1', text: 'hello' },
+    event: { type: 'app_mention', user: 'U1', channel: 'C1', text: 'hello', event_ts: '1727471900.123456' },
   })
 
   it('refuses when no signing secret is configured', async () => {
@@ -860,10 +860,21 @@ describe('POST /api/ingress/slack/events', () => {
         platformUserId: 'U1',
         channelId: 'C1',
         eventId: 'Ev1',
-        eventAt: new Date(Number(slackHeaders['x-slack-request-timestamp']) * 1000).toISOString(),
+        eventAt: new Date(1727471900123).toISOString(),
         source: 'http_signature',
       }),
     )
+  })
+
+  it.each([undefined, '', 'invalid', '9999999999.000000'])('never substitutes the signing time for %j', async event_ts => {
+    vi.mocked(verifySlackSignature).mockReturnValue(true)
+    db.row = slackCallerRow
+    vi.mocked(mintIngressAssertion).mockResolvedValue({ ok: true, assertion: 'ria_test', expiresAt: 'later' })
+    const payload = JSON.parse(eventBody)
+    payload.event.event_ts = event_ts
+    const response = await slackPost(rawRequest(url, JSON.stringify(payload), slackHeaders))
+    expect(response.status).toBe(200)
+    expect(vi.mocked(mintIngressAssertion).mock.calls[0][0]).not.toHaveProperty('eventAt')
   })
 
   it('honours an explicit forwarded caller and returns the proof', async () => {
