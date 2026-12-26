@@ -673,7 +673,7 @@ async function raceSlackRecovery() {
   const setup = psql('\\set recovery_race true\n' + fixture);
   if (setup.status !== 0) return { name, pass: false, detail: setup.stderr };
   const redeem = `select * from public.dev_rein_complete_verified_link(
-    'recovery-race','race-code','10 years','slack','W-VERIFY','U-RACE','agent','race-proof');`;
+    'recovery-race','race-code','10 years','slack','W-VERIFY','U-RACE','agent','race-proof',encode(sha256(convert_to('other@example.test','UTF8')),'hex'));`;
   const holder = psqlStart();
   const first = waitForExit(holder, 30000);
   const ready = new Promise(resolve => {

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { hashValue } from '@/lib/agent/credentials'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminI18nProvider } from '@/components/admin-i18n'
 import { SlackRecoveryForm } from '@/components/slack-recovery-form'
 import { runAdminFormAction } from '@/app/admin/actions'
@@ -25,13 +26,23 @@ const submit = (data: FormData) => runAdminFormAction({ status: 'idle', message:
 
 describe('Slack verification review', () => {
   beforeEach(() => {
-    admin.mockReset().mockResolvedValue({ user: { id: 'current-admin' }, service: { rpc } })
+    const identities = {
+      select: () => identities, eq: () => identities,
+      maybeSingle: async () => ({ data: { normalized_value: 'fresh@example.test' } }),
+    }
+    admin.mockReset().mockResolvedValue({ user: { id: 'current-admin' }, service: { rpc, from: () => identities } })
     rpc.mockReset().mockResolvedValue({ data: true, error: null })
+  })
+  afterEach(() => vi.unstubAllEnvs())
+  it('blocks environment-only administrators before creating a review', async () => {
+    vi.stubEnv('ADMIN_EMAILS', ' FRESH@example.test ')
+    expect((await submit(form())).status).toBe('error')
+    expect(rpc).not.toHaveBeenCalled()
   })
   it('uses the authenticated administrator and the reviewed form fields only', async () => {
     expect((await submit(form())).status).toBe('success')
     expect(rpc).toHaveBeenCalledWith('admin_open_slack_recovery', {
-      p_link_id: link, p_admin: 'current-admin', p_target: target, p_expected_user: 'U-TEST', p_reason: 'Checked both records',
+      p_reviewed_email_hash: hashValue('fresh@example.test'), p_link_id: link, p_admin: 'current-admin', p_target: target, p_expected_user: 'U-TEST', p_reason: 'Checked both records',
     })
   })
   it('cannot act without current authorization', async () => {

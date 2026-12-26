@@ -295,7 +295,7 @@ describe('administrator server pages', () => {
     const { container } = render(await Layout({ children: <p>Child</p> }))
     expect(container.querySelector('.admin-shell')).toHaveAttribute('lang', 'zh-CN')
     expect(await generateMetadata()).toMatchObject({ title: '管理后台', robots: { index: false, follow: false } })
-    expect(readFileSync('app/layout.tsx', 'utf8')).toContain('<html lang="en">')
+    expect(readFileSync('app/layout.tsx', 'utf8')).toMatch(/<html\b[^>]*\slang="en"(?=\s|>)/)
   })
 })
 

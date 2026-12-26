@@ -60,7 +60,7 @@ $fn$;
 revoke all on function public.{p}rein_recovery_target(uuid,uuid) from public, anon, authenticated, service_role;
 
 create function public.{p}admin_open_slack_recovery(
-  p_link_id uuid, p_expected_user text, p_target uuid, p_admin uuid, p_reason text
+  p_link_id uuid, p_expected_user text, p_target uuid, p_admin uuid, p_reason text, p_reviewed_email_hash text
 ) returns boolean language plpgsql security definer set search_path = public, pg_temp as $fn$
 declare
   previous public.{p}rein_platform_links%rowtype;
@@ -85,7 +85,10 @@ begin
          and expires_at > clock_timestamp() and completed_at is null)
   then return false; end if;
   target_identity := public.{p}rein_recovery_target(previous.contact_id,p_target);
-  if target_identity is null then return false; end if;
+  if target_identity is null or not exists (
+    select 1 from public.{p}contact_identities where id = target_identity
+      and encode(sha256(convert_to(normalized_value,'UTF8')),'hex') = p_reviewed_email_hash
+  ) then return false; end if;
 
   opened := clock_timestamp();
   update public.{p}rein_ingress_assertions set expires_at = opened
@@ -98,8 +101,7 @@ begin
   insert into public.{p}rein_slack_recoveries(previous_link_id, revoked_snapshot, target_contact_id,
     target_identity_id, target_email_hash, approved_by, reason, opened_at, expires_at)
   values (previous.id,to_jsonb(previous),p_target,target_identity,
-          (select encode(sha256(convert_to(normalized_value,'UTF8')),'hex') from public.{p}contact_identities
-            where id=target_identity),p_admin,btrim(p_reason),opened,opened + interval '30 minutes')
+          p_reviewed_email_hash,p_admin,btrim(p_reason),opened,opened + interval '30 minutes')
   returning id into grant_id;
   insert into public.{p}admin_audit_log(actor_type,actor_id,action,entity_type,entity_id,details)
   values ('admin',p_admin::text,'identity_link.recovery_opened','platform_link',previous.id,
@@ -107,15 +109,15 @@ begin
   return true;
 end;
 $fn$;
-revoke all on function public.{p}admin_open_slack_recovery(uuid,text,uuid,uuid,text) from public,anon,authenticated;
-grant execute on function public.{p}admin_open_slack_recovery(uuid,text,uuid,uuid,text) to service_role;
+revoke all on function public.{p}admin_open_slack_recovery(uuid,text,uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.{p}admin_open_slack_recovery(uuid,text,uuid,uuid,text,text) to service_role;
 
 -- Keep the established redemption function as the sole verifier of emailed codes.
 -- Older callers still receive identity_revoked and cannot exercise a grant.
 create function public.{p}rein_complete_verified_link(
   p_session_token_hash text, p_binding_code_hash text, p_validity interval,
   p_platform text, p_workspace_id text, p_platform_user_id text, p_actor_type text,
-  p_assertion_hash text
+  p_assertion_hash text, p_reviewed_email_hash text
 ) returns table(ok boolean, reason text, contact_id uuid, platform text,
   platform_workspace_id text, platform_user_id text, link_id uuid)
 language plpgsql security definer set search_path = public, pg_temp as $fn$
@@ -144,7 +146,8 @@ begin
   select r.* into approval from public.{p}rein_slack_recoveries r
    where r.previous_link_id = previous.id and r.completed_at is null
      and r.expires_at > clock_timestamp() order by r.opened_at desc limit 1 for update;
-  if not found or approval.revoked_snapshot->>'contact_id' is distinct from previous.contact_id::text
+  if not found or approval.target_email_hash is distinct from p_reviewed_email_hash
+     or approval.revoked_snapshot->>'contact_id' is distinct from previous.contact_id::text
      or (approval.revoked_snapshot->>'revoked_at')::timestamptz is distinct from previous.revoked_at
   then return next; return; end if;
   perform 1 from public.{p}admin_users where user_id = approval.approved_by and active for share;
@@ -221,8 +224,8 @@ begin
   return query select true,'linked'::text,approval.target_contact_id,p_platform,p_workspace_id,p_platform_user_id,fresh_id;
 end;
 $fn$;
-revoke all on function public.{p}rein_complete_verified_link(text,text,interval,text,text,text,text,text) from public,anon,authenticated;
-grant execute on function public.{p}rein_complete_verified_link(text,text,interval,text,text,text,text,text) to service_role;
+revoke all on function public.{p}rein_complete_verified_link(text,text,interval,text,text,text,text,text,text) from public,anon,authenticated;
+grant execute on function public.{p}rein_complete_verified_link(text,text,interval,text,text,text,text,text,text) to service_role;
 $ddl$;
 begin
   foreach prefix in array array['dev_', 'prod_'] loop

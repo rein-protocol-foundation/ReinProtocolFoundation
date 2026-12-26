@@ -24,8 +24,7 @@ The browser and initial request responses never contain the raw code or a receip
 Codes expire in ten minutes and work once. Resending replaces the previous code. Existing
 per-session/IP email limits remain; five failed code attempts inside the guarded completion
 function exhaust the challenge. Codes retain the existing random `rein-…` format (not a
-six-digit numeric login OTP). Only digests are stored. The completion API accepts only a
-code and authenticated ingress proof; it never accepts an email or claimed contact selector.
+six-digit numeric login OTP). Only digests are stored. The completion API requires a code and authenticated ingress proof. Callers can pin a specific session by also passing `expected_session_id` to `POST /api/identity/link/complete`. Supply the exact, unmodified `session_id` from link start. Empty, null or malformed values fail before authorization. A different session returns the same refusal as an unknown code, without attempting redemption or consuming a challenge. Omitting the field preserves the existing exchange. The API never accepts an email or claimed contact selector.
 
 The single-Slack-account rule applies only to Slack. The same community identity can also
 bind Discord; platform or workspace permissions do not transfer with that association.
@@ -69,7 +68,7 @@ Passing these checks does not establish live mail delivery or a deployed Discord
 3. Approval only opens a 30-minute window. The account must start a **new** session from the enrolled Slack account. Use its website URL to request a new email code, then redeem the latest code from that same Slack account via an approved private path. Never paste codes into a shared channel. The direct email flow still requires the code. This feature does not provide a code-free Slack approval button.
 4. A successful verification creates a new link ID. Check the new binding and independent permissions using a fresh event. The previous revocation is preserved in a restricted snapshot, with audit events for approval and completion. No role, contribution, session or member data is copied to the new identity.
 
-The server rechecks the reviewer, registered email identity, protected roles, binding conflicts, approval and proof deadlines under lock. Both events must come from the same enrolled caller and account. Slack event times have second precision. If the opening event falls in the same second as approval, restart from a fresh event. Existing sessions and assertions cannot carry over. An expired approval requires a new review. Older application versions can still use the original completion function, which always refuses revoked tuples.
+The website excludes environment-listed admin mailboxes at approval and again at redemption, even before their first login. Only a positively checked target digest is passed to the recovery guard. The admin list stays on the server. The server rechecks the reviewer, registered email identity, protected roles, binding conflicts, approval and proof deadlines under lock. Both events must come from the same enrolled caller and account. Slack event times have second precision. If the opening event falls in the same second as approval, restart from a fresh event. Existing sessions and assertions cannot carry over. An expired approval requires a new review. Older application versions can still use the original completion function, which always refuses revoked tuples.
 
 ### Release and recovery
 

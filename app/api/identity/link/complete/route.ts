@@ -3,7 +3,9 @@ import { proofSchema, refuse, type MachineRefusal } from '@/lib/agent/contracts'
 import { touchCaller } from '@/lib/agent/service-callers'
 import { getSecretClient } from '@/lib/supabase/secret'
 import { BINDING_VALIDITY } from '@/lib/identity/linking'
-import { hashValue } from '@/lib/agent/credentials'
+import { adminEmails } from '@/lib/env'
+import { databaseRelation } from '@/lib/supabase/database-names'
+import { digestsMatch, hashValue } from '@/lib/agent/credentials'
 import { authorizeAssertion, failure, noStore, readJsonBody } from '@/app/api/identity/_http'
 
 export const runtime = 'nodejs'
@@ -21,6 +23,7 @@ const completeRequestSchema = z
   .object({
     binding_code: z.string().trim().min(1).max(128),
     proof: proofSchema,
+    expected_session_id: z.string().length(47).regex(/^rls_[A-Za-z0-9_-]{43}$/).optional(),
   })
   .strict()
 
@@ -30,6 +33,7 @@ interface SessionByBindingCodeRow {
   platform_workspace_id: string
   platform_user_id: string
   state: string
+  challenges?: Array<{ email_hash: string; outcome: string; delivery_method: string }>
 }
 
 function completeRefusal(reason: string): MachineRefusal {
@@ -72,12 +76,13 @@ export async function POST(request: Request) {
   const bindingCodeHash = hashValue(parsed.data.binding_code)
   const { data: session, error } = await client
     .from('rein_link_sessions')
-    .select('session_token_hash,platform,platform_workspace_id,platform_user_id,state')
+    .select(`session_token_hash,platform,platform_workspace_id,platform_user_id,state,${databaseRelation('challenges', 'rein_link_email_challenges')}(email_hash,outcome,delivery_method)`)
     .eq('binding_code_hash', bindingCodeHash)
     .maybeSingle<SessionByBindingCodeRow>()
 
   if (error) return failure(refuse('unavailable', 503))
-  if (!session) return failure(refuse('binding_code_invalid', 403))
+  if (!session || (parsed.data.expected_session_id !== undefined &&
+    !digestsMatch(hashValue(parsed.data.expected_session_id), session.session_token_hash))) return failure(refuse('binding_code_invalid', 403))
 
   if (
     session.platform !== assertion.platform ||
@@ -87,7 +92,14 @@ export async function POST(request: Request) {
     return failure(refuse('binding_not_verified', 403))
   }
 
+  // Only the recovery branch requires this positive decision. Do not send the
+  // environment allowlist to the database or disclose why a target was denied.
+  const pending = session.challenges?.filter(c => c.outcome === 'pending' && c.delivery_method === 'email_code')
+  const candidate = pending?.length === 1 ? pending[0].email_hash : null
+  const approvedHash = candidate && !Array.from(adminEmails()).some(email => hashValue(email) === candidate)
+    ? candidate : null
   const { data, error: rpcError } = await client.rpc('rein_complete_verified_link', {
+    p_reviewed_email_hash: approvedHash,
     p_assertion_hash: hashValue(parsed.data.proof.assertion),
     p_session_token_hash: session.session_token_hash,
     p_binding_code_hash: bindingCodeHash,

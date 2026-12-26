@@ -41,7 +41,8 @@ begin
 end;
 $$;
 create function pg_temp.redeem(token text,code text,proof text) returns text language sql as $$
-  select reason from public.dev_rein_complete_verified_link(token,code,interval '10 years','slack','W-VERIFY','U-VERIFY','agent',proof);
+  select reason from public.dev_rein_complete_verified_link(token,code,interval '10 years','slack','W-VERIFY','U-VERIFY','agent',proof,
+    encode(sha256(convert_to('fresh@example.test','UTF8')),'hex'));
 $$;
 select pg_temp.open_session('old');
 select pg_temp.issue('old','old-code');
@@ -55,23 +56,25 @@ declare
   link uuid := '00000000-0000-4000-8000-000000001005';
   race uuid := '00000000-0000-4000-8000-000000001006';
   review text := 'account checked independently';
+  approved text := encode(sha256(convert_to('fresh@example.test','UTF8')),'hex');
 begin
-  assert not has_function_privilege('authenticated','public.dev_admin_open_slack_recovery(uuid,text,uuid,uuid,text)','execute');
-  assert not has_function_privilege('anon','public.dev_rein_complete_verified_link(text,text,interval,text,text,text,text,text)','execute');
-  assert not has_function_privilege('authenticated','public.prod_admin_open_slack_recovery(uuid,text,uuid,uuid,text)','execute');
-  assert has_function_privilege('service_role','public.prod_admin_open_slack_recovery(uuid,text,uuid,uuid,text)','execute');
+  assert not has_function_privilege('authenticated','public.dev_admin_open_slack_recovery(uuid,text,uuid,uuid,text,text)','execute');
+  assert not has_function_privilege('anon','public.dev_rein_complete_verified_link(text,text,interval,text,text,text,text,text,text)','execute');
+  assert not has_function_privilege('authenticated','public.prod_admin_open_slack_recovery(uuid,text,uuid,uuid,text,text)','execute');
+  assert has_function_privilege('service_role','public.prod_admin_open_slack_recovery(uuid,text,uuid,uuid,text,text)','execute');
   assert not has_table_privilege('service_role','public.dev_rein_slack_recoveries','update');
   assert pg_temp.redeem('old','old-code','old-proof') = 'identity_revoked';
-  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,gen_random_uuid(),review);
-  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,'   ');
-  assert not public.dev_admin_open_slack_recovery(link,'U-OTHER',target,reviewer,review);
-  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',deleted,reviewer,review);
-  assert not public.dev_admin_open_slack_recovery(race,'U-RACE',target,reviewer,review), 'no registered account transfer';
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,gen_random_uuid(),review,approved);
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,'   ',approved);
+  assert not public.dev_admin_open_slack_recovery(link,'U-OTHER',target,reviewer,review,approved);
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',deleted,reviewer,review,approved);
+  assert not public.dev_admin_open_slack_recovery(race,'U-RACE',target,reviewer,review,approved), 'no registered account transfer';
   insert into public.dev_contributors(contact_id,status) values (target,'active');
-  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review);
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review,approved);
   update public.dev_contributors set status='inactive' where contact_id=target;
-  assert public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review);
-  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review);
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review,null);
+  assert public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review,approved);
+  assert not public.dev_admin_open_slack_recovery(link,'U-VERIFY',target,reviewer,review,approved);
   assert (select status = 'revoked' from public.dev_rein_platform_links where id = link);
   assert (select state = 'cancelled' and binding_code_hash is null from public.dev_rein_link_sessions where session_token_hash='old');
   assert not (select ok from public.dev_rein_validate_ingress_assertion('old-proof'));
@@ -98,6 +101,9 @@ begin
     assert pg_temp.redeem('fresh','new-code','fresh-proof') = 'identity_revoked';
     raise exception sqlstate 'Z0001';
   exception when sqlstate 'Z0001' then null; end;
+  assert (select reason='identity_revoked' and contact_id is null and link_id is null from public.dev_rein_complete_verified_link(
+    'fresh','new-code','10 years','slack','W-VERIFY','U-VERIFY','agent','fresh-proof',null));
+  assert (select state='awaiting_email' from public.dev_rein_link_sessions where session_token_hash='fresh');
   assert pg_temp.redeem('fresh','new-code','late-delivery') = 'identity_revoked';
   assert pg_temp.redeem('fresh','new-code','old-proof') = 'identity_revoked';
   assert pg_temp.redeem('fresh','new-code','another-user') = 'identity_revoked';
@@ -143,7 +149,7 @@ begin
   assert (select count(*)=3 from public.dev_admin_audit_log where entity_id='00000000-0000-4000-8000-000000001005'
     or action='identity_link.reverified' and details->>'previous_link_id'='00000000-0000-4000-8000-000000001005');
   assert public.dev_admin_open_slack_recovery('00000000-0000-4000-8000-000000001006','U-RACE',
-    '00000000-0000-4000-8000-000000001004','00000000-0000-4000-8000-000000001001','verified same owner');
+    '00000000-0000-4000-8000-000000001004','00000000-0000-4000-8000-000000001001','verified same owner',encode(sha256(convert_to('other@example.test','UTF8')),'hex'));
 end;
 $test$;
 select pg_temp.open_session('recovery-race','U-RACE');
