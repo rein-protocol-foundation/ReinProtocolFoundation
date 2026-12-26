@@ -115,11 +115,13 @@ try {
     '--exclude', 'realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit',
   ], { capture: true })
 
-  // psql supports the transaction-wrapped, multi-statement regression script.
-  await run('docker', [
-    'exec', '-i', `supabase_db_${projectId}`, 'psql', '-U', 'postgres', '-d', 'postgres',
-    '-v', 'ON_ERROR_STOP=1',
-  ], { input: await readFile(join(repositoryRoot, 'scripts/check-participant-optional-profile.sql'), 'utf8') })
+  // Each SQL regression rolls its fixtures back before the browser tests.
+  for (const file of ['scripts/check-participant-optional-profile.sql', 'supabase/tests/event_budgets.sql']) {
+    await run('docker', [
+      'exec', '-i', `supabase_db_${projectId}`, 'psql', '-U', 'postgres', '-d', 'postgres',
+      '-v', 'ON_ERROR_STOP=1',
+    ], { input: await readFile(join(repositoryRoot, file), 'utf8') })
+  }
 
   const statusText = await run(supabaseCli, ['status', '--workdir', temporaryRoot, '--output', 'json'], { capture: true })
   const status = JSON.parse(statusText)

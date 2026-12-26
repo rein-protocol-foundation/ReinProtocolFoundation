@@ -368,12 +368,14 @@ export async function createEvent(formData: FormData) {
 
 // Keep planning metadata independent of the public event and its publication controls.
 async function saveEventBudget(formData: FormData) {
-  const { service } = await requireAdmin()
+  const { service, user } = await requireAdmin()
   const id = value(formData, 'event_id')
   assertUuid(id)
   const amounts = formData.getAll('amount_minor')
   const currencies = formData.getAll('currency')
-  if (amounts.length !== 1 || currencies.length !== 1 ||
+  const revisions = formData.getAll('budget_revision')
+  if (formData.getAll('event_id').length !== 1 || revisions.length !== 1 || typeof revisions[0] !== 'string' ||
+      amounts.length !== 1 || currencies.length !== 1 ||
       typeof amounts[0] !== 'string' || typeof currencies[0] !== 'string') {
     throw new Error('Invalid budget fields. Refresh the page and try again.')
   }
@@ -384,12 +386,14 @@ async function saveEventBudget(formData: FormData) {
   if (!clear && (!/^\d+$/.test(amount) || Number(amount) > 2_147_483_647 || !/^[a-zA-Z]{3}$/.test(currency))) {
     throw new Error('Enter a whole amount in minor units and a three-letter currency code, or clear both fields.')
   }
-  const budgets = service.from('event_budgets')
-  const { error } = clear
-    ? await budgets.delete().eq('event_id', id)
-    : await budgets.upsert({ event_id: id, amount_minor: Number(amount), currency: currency.toUpperCase() }, { onConflict: 'event_id' })
-  if (error) throw new Error('Could not save the private budget. Reload the event to check the stored value.')
-  await audit(clear ? 'event.budget_cleared' : 'event.budget_saved', 'event', id)
+  const revision = revisions[0]
+  if (revision) assertUuid(revision)
+  const { data, error } = await service.rpc('save_event_budget', {
+    p_event_id: id, p_actor_id: user.id, p_revision: revision || null,
+    p_amount_minor: clear ? null : Number(amount), p_currency: clear ? null : currency.toUpperCase(),
+  })
+  if (error || data == null) throw new Error('Could not save the private budget. Reload the event to check the stored value.')
+  if (data !== true) throw new Error('This budget changed. Reload the event before editing it again.')
   revalidatePath(`/admin/gather/${id}`)
 }
 

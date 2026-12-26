@@ -14,7 +14,7 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
   const { data: event } = await service.from('events').select(`*,${databaseRelation('event_sessions')}(*)`).eq('id',id).maybeSingle()
   if (!event) notFound()
   const { data: budget, error: budgetError } = await service.from('event_budgets')
-    .select('amount_minor,currency').eq('event_id', event.id).maybeSingle()
+    .select('amount_minor,currency,revision').eq('event_id', event.id).maybeSingle()
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Gather / Edit')}</p><h1>{event.title}</h1><p>{t('Session times use {timezone} and are stored as UTC.', { timezone: event.timezone })}</p></div></header>
@@ -64,8 +64,9 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
           <h2>{t('Private budget')}</h2>
           {budgetError ? <p role="alert">{t('Could not load the private budget. Refresh to try again.')}</p> : (
             <AdminForm actionId="save_event_budget" successMessage={t('Private budget saved.')}
-              resetKey={`${event.id}:${budget?.amount_minor ?? ''}:${budget?.currency ?? ''}`}>
+              resetKey={`${event.id}:${budget?.revision ?? ''}`}>
               <input type="hidden" name="event_id" value={event.id}/>
+              <input type="hidden" name="budget_revision" value={budget?.revision ?? ''}/>
               <p>{t('Administrators only. Saving a budget does not approve, reserve or pay funds.')}</p>
               <label>{t('Amount in minor units')}<input name="amount_minor" inputMode="numeric" pattern="[0-9]+" defaultValue={budget?.amount_minor ?? ''}/></label>
               <label>{t('Currency code')}<input name="currency" pattern="[A-Za-z]{3}" maxLength={3} defaultValue={budget?.currency ?? ''}/></label>

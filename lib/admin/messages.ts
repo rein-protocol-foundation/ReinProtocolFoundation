@@ -431,6 +431,7 @@ export const adminChineseMessages: Record<string, string> = {
   'Event saved.': '活动已保存。',
   'Venue description': '场地说明',
   'Approval reference': '批准依据',
+  'This budget changed. Reload the event before editing it again.': '预算已被修改，请重新加载活动后再编辑。',
   'Private budget': '私有预算',
   'Could not load the private budget. Refresh to try again.': '无法读取私有预算，请刷新后重试。',
   'Private budget saved.': '私有预算已保存。',
