@@ -177,6 +177,12 @@ const governedFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit)
   // or the guard's own refusal reason. A write inside the guard would not reach a
   // table, so the run-time answer is the database's single result.
   if (table.endsWith('rein_guarded_write')) {
+    const rpc = body as { p_operation: string; p_payload: Row }
+    if (rpc.p_operation === 'submit_proposal' && state.guardedRefusal === null) {
+      const row = { ...rpc.p_payload, status: 'submitted', created_at: '2026-09-30T00:00:00Z' }
+      state.proposals.push(row)
+      return Response.json({ ok: true, rows: [row] })
+    }
     const envelope =
       state.guardedRefusal === null
         ? { ok: true, rows: [appliedProposalRow()] }
@@ -388,6 +394,80 @@ describe('member-only organization discovery through the authenticated dispatche
       expect(response.status).toBe(status)
       expect(await response.json()).toEqual({ ok: false, reason })
     }
+  })
+})
+
+describe('governance inputs from the Agent and named-ID callers', () => {
+  beforeEach(() => {
+    state.caller = caller({ scopes: ['governance.read', 'governance.propose'] })
+    state.identity.contact_id = REVISION_AUTHOR_ID
+    state.polls = [pollRow({ creator_contact_id: REVISION_AUTHOR_ID })]
+    state.proposals = []
+  })
+
+  it.each([
+    { id: POLL_ID },
+    { pollId: POLL_ID },
+    { pollId: POLL_ID, id: POLL_ID },
+  ])('reads the requested poll with %j', async input => {
+    const response = await POST(request(operation({ input })))
+    expect(await response.json()).toMatchObject({ result: { ok: true, poll: { id: POLL_ID } } })
+    expect(state.transport[0].params.get('id')).toBe(`eq.${POLL_ID}`)
+  })
+
+  it.each([
+    ['get_poll', { pollId: POLL_ID, id: CANDIDATE_ID }],
+    ['get_proposal', { proposalId: CANDIDATE_ID, id: POLL_ID }],
+    ['get_poll', { pollId: '', id: POLL_ID }],
+    ['get_proposal', { id: 'invalid' }],
+  ])('refuses ambiguous or invalid %s input before reading storage', async (name, input) => {
+    const response = await POST(request(operation({ operation: name, input })))
+    expect(await response.json()).toMatchObject({ result: { ok: false, status: 'invalid_request' } })
+    expect(state.transport).toHaveLength(0)
+  })
+
+  const draft = { id: CANDIDATE_ID, title: 'Reading circle', voteType: 'activity' }
+  const submit = (budget: Row) => POST(request(operation({
+    operation: 'submit_proposal',
+    input: { ...draft, proposerContactId: POLL_ID, ...budget },
+  })))
+
+  it.each([
+    { requestedMinor: 600, currency: 'USD' },
+    { requestedMinor: 0, currency: 'EUR' },
+    { requestedMinor: null, currency: null },
+    {},
+  ])('preserves %j through the guarded write and both proposal lookup formats', async budget => {
+    const expected = { requestedMinor: budget.requestedMinor ?? null, currency: budget.currency ?? null }
+    const response = await submit(budget)
+    expect(guardedCalls()).toHaveLength(1)
+    expect(guardedCalls()[0].body).toMatchObject({
+      p_operation: 'submit_proposal',
+      p_contact_id: REVISION_AUTHOR_ID,
+      p_payload: {
+        id: CANDIDATE_ID, proposer_contact_id: REVISION_AUTHOR_ID,
+        requested_minor: expected.requestedMinor, currency: expected.currency,
+      },
+    })
+    const proposal = { id: CANDIDATE_ID, proposerContactId: REVISION_AUTHOR_ID, ...expected }
+    expect(await response.json()).toMatchObject({ result: { ok: true, authorizesSpending: false, proposal } })
+    for (const input of [{ id: CANDIDATE_ID }, { proposalId: CANDIDATE_ID }]) {
+      const read = await POST(request(operation({ operation: 'get_proposal', input })))
+      expect(await read.json()).toMatchObject({ result: { ok: true, proposal } })
+      expect(state.transport.at(-1)?.params.get('id')).toBe(`eq.${CANDIDATE_ID}`)
+    }
+  })
+
+  it.each([
+    { requestedMinor: 0 }, { currency: 'USD' }, { requestedMinor: '600', currency: 123 },
+    { requestedMinor: -1, currency: 'USD' }, { requestedMinor: 1.5, currency: 'USD' },
+    { requestedMinor: 2147483648, currency: 'USD' }, { requestedMinor: 1, currency: 'US' },
+    { currency: '' },
+  ])('never silently drops an invalid or incomplete request %j', async budget => {
+    const response = await submit(budget)
+    expect(response.status).toBe(400)
+    expect(await reasonOf(response)).toBe('invalid_request')
+    expect(state.transport).toHaveLength(0)
   })
 })
 
