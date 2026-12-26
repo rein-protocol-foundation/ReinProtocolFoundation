@@ -18,6 +18,7 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Gather / Edit')}</p><h1>{event.title}</h1><p>{t('Session times use {timezone} and are stored as UTC.', { timezone: event.timezone })}</p></div></header>
+      <p><a href={`/admin/event-materials/${event.id}`}>{t('Private event materials')}</a> · {t('Only the assigned lead and reviewer can enter.')}</p>
       <div className="admin-grid">
         <section className="admin-panel">
           <AdminForm className="admin-form admin-form--grid" actionId="update_event" successMessage={t('Event saved.')}>
@@ -55,6 +56,7 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
                 <label>{t('Alt text')}<input name="image_alt"/></label>
                 <label>{t('Source')}<input name="image_source"/></label>
                 <label className="admin-field--wide">{t('Permission notes')}<textarea name="image_permission_notes"/></label>
+                <label className="admin-field--wide"><input type="checkbox" name="public_image"/> {t('If uploading an image, I authorize public access even while the event is a draft.')}</label>
               </div>
             </details>
             <AdminSubmitButton pendingLabel={t('Saving event…')}>{t('Save event')}</AdminSubmitButton>
