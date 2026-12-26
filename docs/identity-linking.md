@@ -24,8 +24,7 @@ The browser and initial request responses never contain the raw code or a receip
 Codes expire in ten minutes and work once. Resending replaces the previous code. Existing
 per-session/IP email limits remain; five failed code attempts inside the guarded completion
 function exhaust the challenge. Codes retain the existing random `rein-…` format (not a
-six-digit numeric login OTP). Only digests are stored. The completion API accepts only a
-code and authenticated ingress proof; it never accepts an email or claimed contact selector.
+six-digit numeric login OTP). Only digests are stored. The completion API requires a code and authenticated ingress proof. Callers can pin a specific session by also passing `expected_session_id` to `POST /api/identity/link/complete`. Supply the exact, unmodified `session_id` from link start. Empty, null or malformed values fail before authorization. A different session returns the same refusal as an unknown code, without attempting redemption or consuming a challenge. Omitting the field preserves the existing exchange. The API never accepts an email or claimed contact selector.
 
 The single-Slack-account rule applies only to Slack. The same community identity can also
 bind Discord; platform or workspace permissions do not transfer with that association.
@@ -54,14 +53,29 @@ Passing these checks does not establish live mail delivery or a deployed Discord
   points at, its status, and its timestamps.
 - That tuple is **unique across statuses**. A revoked row keeps its place in the table instead of
   being deleted, so a later attempt to bind the same platform account does not silently create a
-  second row. The revoked row is a **tombstone**: an administrator has to clear or re-verify it
-  before that platform account can be linked again.
+  second row. The revoked row is a **tombstone**: only Slack has a managed path to fresh verification. An administrator cannot turn a revoked row back into a verified one from the dashboard.
 - A binding is valid only while its status is verified. Revocation is the normal way to end a link;
   it never deletes historical contributions or records tied to the Rein identity.
 - **P0 permits one verified Slack account per Rein identity.** A second Slack tuple for the same Rein identity
   is refused, including when two completions race. Supporting account migration or multiple Slack
   accounts is deferred to P2. Other platforms remain separately scoped and do not confer Slack
   governance rights.
+
+## Reopening Slack verification
+
+1. An authenticated administrator independently checks current control of the Slack account, its workspace and the intended registered member. In `/admin/identities`, search by exact Slack user ID, expand the revoked link and choose **Reopen Slack verification**. Retype the user ID, enter the reviewed Rein identity ID, confirm ownership and record the reason. Keep secrets and personal details out of that reason.
+2. Use the original registered contact. If it has been deleted or has no identifiers, an administrator may instead select a separate manual registration with one email. Never undelete the old record, merge contacts, or infer ownership from names. A target with a verified Slack link, active Contributor or Director authorization, or an active admin mailbox is ineligible. If review fails, leave the account revoked.
+3. Approval only opens a 30-minute window. The account must start a **new** session from the enrolled Slack account. Use its website URL to request a new email code, then redeem the latest code from that same Slack account via an approved private path. Never paste codes into a shared channel. The direct email flow still requires the code. This feature does not provide a code-free Slack approval button.
+4. A successful verification creates a new link ID. Check the new binding and independent permissions using a fresh event. The previous revocation is preserved in a restricted snapshot, with audit events for approval and completion. No role, contribution, session or member data is copied to the new identity.
+
+The website excludes environment-listed admin mailboxes at approval and again at redemption, even before their first login. Only a positively checked target digest is passed to the recovery guard. The admin list stays on the server. The server rechecks the reviewer, registered email identity, protected roles, binding conflicts, approval and proof deadlines under lock. Both events must come from the same enrolled caller and account. Slack event times have second precision. If the opening event falls in the same second as approval, restart from a fresh event. Existing sessions and assertions cannot carry over. An expired approval requires a new review. Older application versions can still use the original completion function, which always refuses revoked tuples.
+
+### Release and recovery
+
+Compare hosted migration history before release. With separate production authorization apply
+`20261226093707_managed_slack_reverification.sql` after `20261226091544`, refresh the API schema cache, then deploy the website. Check both environment prefixes and the service-only RPC grants before offering recovery. Run `node scripts/run-identity-db-tests.mjs` on a Docker host for the real two-connection race. The isolated Supabase CI fixture rolls back its SQL changes.
+
+To pause new recoveries, roll back the website while retaining the additive schema and audit trail. Unused windows expire after 30 minutes. Leave the old website in place until all windows have expired. If an already completed link must be revoked, use the existing administrator revoke operation against the **new** link ID. A website rollback alone leaves completed bindings in effect.
 
 ## Registered Rein identities only
 

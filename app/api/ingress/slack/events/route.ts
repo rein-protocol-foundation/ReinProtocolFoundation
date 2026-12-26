@@ -110,6 +110,10 @@ export async function POST(request: Request) {
     return failure(refuse('channel_not_allowed', 403))
   }
 
+  // A retry can have a new request signature. Only the signed event itself
+  // dates the user action. Missing timestamps cannot authorize recovery.
+  const eventTs = text(asRecord(payload.event).event_ts)
+  const eventMs = /^[1-9]\d{9}(?:\.\d{1,6})?$/.test(eventTs) ? Math.floor(Number(eventTs) * 1000) : NaN
   const minted = await mintIngressAssertion({
     callerId: caller.callerId,
     platform: tuple.platform,
@@ -117,6 +121,7 @@ export async function POST(request: Request) {
     platformUserId: tuple.platformUserId,
     channelId: tuple.channelId,
     eventId: tuple.eventId,
+    ...(eventMs <= Date.now() ? { eventAt: new Date(eventMs).toISOString() } : {}),
     source: 'http_signature',
     payloadDigest: hashValue(rawBody),
   })

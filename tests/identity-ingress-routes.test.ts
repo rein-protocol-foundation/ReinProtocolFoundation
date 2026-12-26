@@ -337,6 +337,7 @@ describe('POST /api/identity/link/start', () => {
     expect(issueLinkSession).toHaveBeenCalledWith(
       { platform: 'slack', workspaceId: 'T1', platformUserId: 'U1', channelId: 'C1' },
       'rein-caller-1',
+      hashValue(proof.assertion),
     )
   })
 
@@ -412,6 +413,50 @@ describe('POST /api/identity/link/status', () => {
 describe('POST /api/identity/link/complete', () => {
   const url = 'https://example.test/api/identity/link/complete'
 
+  const sessionId = 'rls_' + 'A'.repeat(43)
+  const matched = { session_token_hash: hashValue(sessionId), platform: 'slack', platform_workspace_id: 'T1',
+    platform_user_id: 'U1', state: 'awaiting_email' }
+  it.each(['', '   ', null, 3, 'rls_short', sessionId + ' ', 'rls_' + '!'.repeat(43)])(
+    'rejects malformed expected session %j without redeeming', async expected_session_id => {
+      const response = await linkCompletePost(jsonRequest(url, { binding_code: 'rein-code', proof, expected_session_id }, credentialHeaders))
+      expect(response.status).toBe(400)
+      expect(db.rpcCalls).toHaveLength(0)
+      expect(touchCaller).not.toHaveBeenCalled()
+    })
+  it('treats a mismatched session as an unknown code, without touching the session', async () => {
+    db.row = matched
+    const response = await linkCompletePost(jsonRequest(url, { binding_code: 'rein-code', proof,
+      expected_session_id: 'rls_' + 'B'.repeat(42) + 'A' }, credentialHeaders))
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual({ ok: false, reason: 'binding_code_invalid' })
+    expect(db.rpcCalls).toHaveLength(0)
+    expect(touchCaller).not.toHaveBeenCalled()
+  })
+  it('rechecks the environment after approval without sending its contents to the RPC', async () => {
+    const email = 'protected@example.test'
+    db.row = { ...matched, challenges: [{ email_hash: hashValue(email), outcome: 'pending', delivery_method: 'email_code' }] }
+    db.rpcResult = [{ ok: false, reason: 'identity_revoked' }]
+    const request = () => linkCompletePost(jsonRequest(url, { binding_code: 'rein-code', proof, expected_session_id: sessionId }, credentialHeaders))
+    try {
+      vi.stubEnv('ADMIN_EMAILS', '')
+      await request()
+      expect(db.rpcCalls[0].args.p_reviewed_email_hash).toBe(hashValue(email))
+      vi.stubEnv('ADMIN_EMAILS', ' PROTECTED@example.test ')
+      const response = await request()
+      expect(await response.json()).toEqual({ ok: false, reason: 'identity_revoked' })
+      expect(db.rpcCalls[1].args.p_reviewed_email_hash).toBeNull()
+      expect(JSON.stringify(db.rpcCalls)).not.toContain(email)
+      expect(JSON.stringify(db.rpcCalls)).not.toContain(sessionId)
+    } finally { vi.unstubAllEnvs() }
+  })
+  it('accepts an exact session without changing normal non-recovery completion', async () => {
+    db.row = matched
+    db.rpcResult = [{ ok: true, reason: 'linked', platform: 'slack' }]
+    const response = await linkCompletePost(jsonRequest(url, { binding_code: 'rein-code', proof, expected_session_id: sessionId }, credentialHeaders))
+    expect(response.status).toBe(200)
+    expect(db.rpcCalls[0].args.p_session_token_hash).toBe(hashValue(sessionId))
+  })
+
   it('refuses an unknown binding code', async () => {
     db.row = null
     const response = await linkCompletePost(
@@ -469,7 +514,8 @@ describe('POST /api/identity/link/complete', () => {
     })
     expect(db.rpcCalls).toHaveLength(1)
     const call = db.rpcCalls[0]
-    expect(call.name).toBe('rein_complete_platform_link')
+    expect(call.name).toBe('rein_complete_verified_link')
+    expect(call.args.p_assertion_hash).toBe(hashValue(proof.assertion))
     expect(call.args.p_session_token_hash).toBe('hash-of-session')
     expect(call.args.p_binding_code_hash).toBe(hashValue('rein-code'))
     expect(call.args.p_actor_type).toBe('agent')
@@ -702,6 +748,7 @@ describe('POST /api/ingress/relay', () => {
         platformUserId: 'U1',
         channelId: 'C1',
         eventId: 'E1',
+        eventAt: new Date(Number(body.event_ts) * 1000).toISOString(),
         source: 'relay',
       }),
     )
@@ -723,7 +770,7 @@ describe('POST /api/ingress/slack/events', () => {
     type: 'event_callback',
     team_id: 'T1',
     event_id: 'Ev1',
-    event: { type: 'app_mention', user: 'U1', channel: 'C1', text: 'hello' },
+    event: { type: 'app_mention', user: 'U1', channel: 'C1', text: 'hello', event_ts: '1727471900.123456' },
   })
 
   it('refuses when no signing secret is configured', async () => {
@@ -813,9 +860,21 @@ describe('POST /api/ingress/slack/events', () => {
         platformUserId: 'U1',
         channelId: 'C1',
         eventId: 'Ev1',
+        eventAt: new Date(1727471900123).toISOString(),
         source: 'http_signature',
       }),
     )
+  })
+
+  it.each([undefined, '', 'invalid', '9999999999.000000'])('never substitutes the signing time for %j', async event_ts => {
+    vi.mocked(verifySlackSignature).mockReturnValue(true)
+    db.row = slackCallerRow
+    vi.mocked(mintIngressAssertion).mockResolvedValue({ ok: true, assertion: 'ria_test', expiresAt: 'later' })
+    const payload = JSON.parse(eventBody)
+    payload.event.event_ts = event_ts
+    const response = await slackPost(rawRequest(url, JSON.stringify(payload), slackHeaders))
+    expect(response.status).toBe(200)
+    expect(vi.mocked(mintIngressAssertion).mock.calls[0][0]).not.toHaveProperty('eventAt')
   })
 
   it('honours an explicit forwarded caller and returns the proof', async () => {

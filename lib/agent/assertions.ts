@@ -98,6 +98,7 @@ export interface MintAssertionInput {
   channelId: string
   eventId: string
   source: 'http_signature' | 'relay'
+  eventAt?: string
   payloadDigest: string
 }
 
@@ -118,6 +119,7 @@ export async function mintIngressAssertion(
     platform_user_id: input.platformUserId,
     platform_channel_id: input.channelId,
     event_id: input.eventId,
+    ...(input.eventAt ? { event_at: input.eventAt } : {}),
     source: input.source,
     payload_digest: input.payloadDigest,
     expires_at: expiresAt,

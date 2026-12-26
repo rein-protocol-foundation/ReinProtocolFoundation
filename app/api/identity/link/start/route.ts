@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { proofSchema, refuse } from '@/lib/agent/contracts'
+import { hashValue } from '@/lib/agent/credentials'
 import { touchCaller } from '@/lib/agent/service-callers'
 import { issueLinkSession } from '@/lib/identity/linking'
 import { publicEnv } from '@/lib/env'
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       channelId: assertion.channelId,
     },
     caller.callerId,
+    hashValue(parsed.data.proof.assertion),
   )
   if (!issued.ok) {
     return failure(issued.reason === 'not_configured' ? refuse('not_configured', 503) : refuse('unavailable', 503))

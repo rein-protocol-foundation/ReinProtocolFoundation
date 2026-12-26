@@ -651,6 +651,7 @@ async function runConcurrencyPhase() {
 
   const results = [];
 
+  results.push(await raceSlackRecovery());
   results.push(await raceSharedBindingCode());
   results.push(await raceSameTupleDifferentContacts());
   results.push(await raceDifferentTuplesSameContact());
@@ -664,6 +665,43 @@ async function runConcurrencyPhase() {
   }
   log(`concurrency result: ${ok ? 'PASSED' : 'FAILED'}`);
   return ok;
+}
+
+async function raceSlackRecovery() {
+  const name = 'Slack recovery is consumed once';
+  const fixture = readFileSync(join(repoRoot, 'supabase', 'tests', 'slack_reverification.sql'), 'utf8');
+  const setup = psql('\\set recovery_race true\n' + fixture);
+  if (setup.status !== 0) return { name, pass: false, detail: setup.stderr };
+  const redeem = `select * from public.dev_rein_complete_verified_link(
+    'recovery-race','race-code','10 years','slack','W-VERIFY','U-RACE','agent','race-proof',encode(sha256(convert_to('other@example.test','UTF8')),'hex'));`;
+  const holder = psqlStart();
+  const first = waitForExit(holder, 30000);
+  const ready = new Promise(resolve => {
+    const timeout = setTimeout(() => resolve(false), 10000);
+    holder.stdout.on('data', chunk => {
+      if (chunk.toString().includes('linked')) {
+        clearTimeout(timeout);
+        resolve(true);
+      }
+    });
+  });
+  holder.stdin.write('begin;\n' + redeem + '\n');
+  if (!await ready) {
+    holder.stdin.end('rollback;\n');
+    return { name, pass: false, detail: (await first).stderr || 'recovery did not acquire lock' };
+  }
+  // Keep the winner uncommitted until the second connection is observably blocked.
+  const contender = psqlSession(redeem);
+  const second = waitForExit(contender, 30000);
+  const observed = await awaitBlockedBackend(10000);
+  holder.stdin.end('commit;\n');
+  const replies = await Promise.all([first, second]);
+  const output = replies.map(r => r.stdout).join('\n');
+  const rows = psqlValue(`select count(*) from public.dev_rein_slack_recoveries
+    where previous_link_id='00000000-0000-4000-8000-000000001006' and completed_at is not null`, database);
+  const pass = observed && replies.every(r => r.status === 0) && rows === '1'
+    && /t\|linked\|/.test(output) && /f\|binding_already_completed\|/.test(output);
+  return { name, pass, detail: `blocked=${observed}, completions=${rows}` };
 }
 
 /**

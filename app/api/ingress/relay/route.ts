@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     platformUserId: platform_user_id,
     channelId: channel_id,
     eventId: event_id,
+    ...(platform === 'slack' ? { eventAt: new Date(eventSeconds * 1000).toISOString() } : {}),
     source: 'relay',
     payloadDigest: hashValue(JSON.stringify([platform, workspace_id, platform_user_id, channel_id, event_id, event_ts])),
   })
