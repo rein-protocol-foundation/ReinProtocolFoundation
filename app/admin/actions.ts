@@ -33,6 +33,9 @@ async function audit(action: string, entityType: string, entityId?: string | nul
 async function uploadImage(formData: FormData, folder: string) {
   const file = formData.get('image')
   if (!(file instanceof File) || file.size === 0) return null
+  if (folder === 'events' && formData.get('public_image') !== 'on') {
+    throw new Error('Confirm public image access, or use private event materials instead.')
+  }
   const allowed = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']])
   const extension = allowed.get(file.type)
   if (!extension) throw new Error('Images must be JPEG, PNG, or WebP.')

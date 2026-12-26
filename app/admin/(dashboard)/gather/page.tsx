@@ -55,6 +55,7 @@ export default async function GatherAdminPage() {
                 <label>{t('Alt text')}<input name="image_alt" /></label>
                 <label>{t('Source')}<input name="image_source" /></label>
                 <label className="admin-field--wide">{t('Permission notes')}<textarea name="image_permission_notes" /></label>
+                <label className="admin-field--wide"><input type="checkbox" name="public_image"/> {t('If uploading an image, I authorize public access even while the event is a draft.')}</label>
               </div>
             </details>
             <AdminSubmitButton pendingLabel={t('Creating event…')}>{t('Create event draft')}</AdminSubmitButton>
