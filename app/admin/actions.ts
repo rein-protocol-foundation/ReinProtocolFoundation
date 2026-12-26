@@ -366,6 +366,33 @@ export async function createEvent(formData: FormData) {
   revalidatePath('/admin/gather')
 }
 
+// Keep planning metadata independent of the public event and its publication controls.
+async function saveEventBudget(formData: FormData) {
+  const { service } = await requireAdmin()
+  const id = value(formData, 'event_id')
+  assertUuid(id)
+  const amounts = formData.getAll('amount_minor')
+  const currencies = formData.getAll('currency')
+  if (amounts.length !== 1 || currencies.length !== 1 ||
+      typeof amounts[0] !== 'string' || typeof currencies[0] !== 'string') {
+    throw new Error('Invalid budget fields. Refresh the page and try again.')
+  }
+  const amount = amounts[0].trim()
+  const currency = currencies[0].trim()
+  // Only two explicitly blank controls clear a record. Zero is a real amount.
+  const clear = !amount && !currency
+  if (!clear && (!/^\d+$/.test(amount) || Number(amount) > 2_147_483_647 || !/^[a-zA-Z]{3}$/.test(currency))) {
+    throw new Error('Enter a whole amount in minor units and a three-letter currency code, or clear both fields.')
+  }
+  const budgets = service.from('event_budgets')
+  const { error } = clear
+    ? await budgets.delete().eq('event_id', id)
+    : await budgets.upsert({ event_id: id, amount_minor: Number(amount), currency: currency.toUpperCase() }, { onConflict: 'event_id' })
+  if (error) throw new Error('Could not save the private budget. Reload the event to check the stored value.')
+  await audit(clear ? 'event.budget_cleared' : 'event.budget_saved', 'event', id)
+  revalidatePath(`/admin/gather/${id}`)
+}
+
 export async function setEventPublication(formData: FormData) {
   const { service } = await requireAdmin(); const id = value(formData, 'id'); const status = value(formData, 'status')
   if (!['draft','published','cancelled','archived'].includes(status)) throw new Error('Invalid event status.')
@@ -434,6 +461,7 @@ export type AdminFormActionId =
   | 'resend_contributor_verification'
   | 'restore_application'
   | 'review_resource_submission'
+  | 'save_event_budget'
   | 'save_agent_settings'
   | 'save_setting'
   | 'set_contact_roles'
@@ -464,6 +492,7 @@ const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promis
   resend_contributor_verification: resendContributorVerification,
   restore_application: restoreApplication,
   review_resource_submission: reviewResourceSubmission,
+  save_event_budget: saveEventBudget,
   save_agent_settings: saveAgentSettings,
   save_setting: saveSetting,
   set_contact_roles: setContactRoles,

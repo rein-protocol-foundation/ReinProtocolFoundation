@@ -13,6 +13,8 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
   const { service } = await requireAdmin()
   const { data: event } = await service.from('events').select(`*,${databaseRelation('event_sessions')}(*)`).eq('id',id).maybeSingle()
   if (!event) notFound()
+  const { data: budget, error: budgetError } = await service.from('event_budgets')
+    .select('amount_minor,currency').eq('event_id', event.id).maybeSingle()
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Gather / Edit')}</p><h1>{event.title}</h1><p>{t('Session times use {timezone} and are stored as UTC.', { timezone: event.timezone })}</p></div></header>
@@ -59,6 +61,18 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
           </AdminForm>
         </section>
         <section className="admin-panel">
+          <h2>{t('Private budget')}</h2>
+          {budgetError ? <p role="alert">{t('Could not load the private budget. Refresh to try again.')}</p> : (
+            <AdminForm actionId="save_event_budget" successMessage={t('Private budget saved.')}
+              resetKey={`${event.id}:${budget?.amount_minor ?? ''}:${budget?.currency ?? ''}`}>
+              <input type="hidden" name="event_id" value={event.id}/>
+              <p>{t('Administrators only. Saving a budget does not approve, reserve or pay funds.')}</p>
+              <label>{t('Amount in minor units')}<input name="amount_minor" inputMode="numeric" pattern="[0-9]+" defaultValue={budget?.amount_minor ?? ''}/></label>
+              <label>{t('Currency code')}<input name="currency" pattern="[A-Za-z]{3}" maxLength={3} defaultValue={budget?.currency ?? ''}/></label>
+              <small>{t('For USD, enter 100 for $1 or 0 for a zero budget. Clear both fields to remove the budget.')}</small>
+              <AdminSubmitButton>{t('Save private budget')}</AdminSubmitButton>
+            </AdminForm>
+          )}
           <h2>{t('Sessions')}</h2>
           {event.event_sessions?.length ? <ol>{event.event_sessions.sort((a:{starts_at:string},b:{starts_at:string})=>a.starts_at.localeCompare(b.starts_at)).map((session:{id:string;starts_at:string;ends_at:string})=><li key={session.id}>{new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:event.timezone}).format(new Date(session.starts_at))} – {new Intl.DateTimeFormat(locale,{timeStyle:'short',timeZone:event.timezone}).format(new Date(session.ends_at))}</li>)}</ol> : <p>{t('No sessions recorded.')}</p>}
           <AdminForm actionId="add_event_session" successMessage={t('Session added.')}>
