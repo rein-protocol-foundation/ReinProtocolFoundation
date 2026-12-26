@@ -73,7 +73,7 @@ The website excludes environment-listed admin mailboxes at approval and again at
 ### Release and recovery
 
 Compare hosted migration history before release. With separate production authorization apply
-`20261226092000_managed_slack_reverification.sql` after `20261226091544`, refresh the API schema cache, then deploy the website. Check both environment prefixes and the service-only RPC grants before offering recovery. Run `node scripts/run-identity-db-tests.mjs` on a Docker host for the real two-connection race. The isolated Supabase CI fixture rolls back its SQL changes.
+`20261226093707_managed_slack_reverification.sql` after `20261226091544`, refresh the API schema cache, then deploy the website. Check both environment prefixes and the service-only RPC grants before offering recovery. Run `node scripts/run-identity-db-tests.mjs` on a Docker host for the real two-connection race. The isolated Supabase CI fixture rolls back its SQL changes.
 
 To pause new recoveries, roll back the website while retaining the additive schema and audit trail. Unused windows expire after 30 minutes. Leave the old website in place until all windows have expired. If an already completed link must be revoked, use the existing administrator revoke operation against the **new** link ID. A website rollback alone leaves completed bindings in effect.
 
