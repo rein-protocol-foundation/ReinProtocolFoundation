@@ -37,6 +37,14 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+// Nori sends id. Keep the named fields for existing callers and let the writer
+// reject conflicting inputs as an invalid UUID before querying either table.
+function lookupId(named: unknown, id: unknown): string {
+  if (named === undefined) return text(id)
+  if (id !== undefined && text(named).toLowerCase() !== text(id).toLowerCase()) return ''
+  return text(named)
+}
+
 const optionalText = (value: unknown): string | null => {
   const candidate = text(value)
   return candidate.length > 0 ? candidate : null
@@ -146,6 +154,18 @@ export async function POST(request: Request) {
   ) {
     if (!identity.isDirector) return failure(refuse('ineligible_actor', 403))
   }
+  if (operation === 'submit_proposal') {
+    // A missing budget is valid. Never turn malformed supplied values into a missing budget.
+    // requested_minor is a non-negative PostgreSQL integer, including zero.
+    const { requestedMinor, currency } = payload
+    if (requestedMinor != null || currency != null) {
+      if (
+        typeof requestedMinor !== 'number' || !Number.isInteger(requestedMinor) ||
+        requestedMinor < 0 || requestedMinor > 2_147_483_647 ||
+        typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)
+      ) return failure(refuse('invalid_request', 400))
+    }
+  }
   if (operation === 'apply_proposal_revision') {
     const revisionId = text(payload.revisionId)
     if (!revisionId) return failure(refuse('invalid_request', 400))
@@ -178,9 +198,9 @@ async function runRead(
 ) {
   switch (operation) {
     case 'get_poll':
-      return writer.getPoll(text(payload.pollId))
+      return writer.getPoll(lookupId(payload.pollId, payload.id))
     case 'get_proposal':
-      return writer.getProposal(text(payload.proposalId))
+      return writer.getProposal(lookupId(payload.proposalId, payload.id))
     case 'list_ballots':
       return writer.listBallots(text(payload.pollId))
     case 'get_vote_type':
@@ -216,6 +236,8 @@ async function runWrite(
         title: text(payload.title),
         summary: optionalText(payload.summary),
         voteType: text(payload.voteType),
+        requestedMinor: optionalNumber(payload.requestedMinor),
+        currency: optionalText(payload.currency),
       })
     case 'create_poll':
       return writer.createPoll({
