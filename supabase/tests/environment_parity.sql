@@ -10,7 +10,7 @@ select is(
   (select count(*) from information_schema.tables
     where table_schema='public' and table_type='BASE TABLE'
       and table_name like 'dev\_%' escape '\'),
-  36::bigint,
+  38::bigint,
   'development has every application table'
 );
 
@@ -18,7 +18,7 @@ select is(
   (select count(*) from information_schema.tables
     where table_schema='public' and table_type='BASE TABLE'
       and table_name like 'prod\_%' escape '\'),
-  36::bigint,
+  38::bigint,
   'production has every application table'
 );
 

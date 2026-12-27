@@ -1,0 +1,135 @@
+-- Disposable DB only. No sender, provider, real identity or wall-clock override.
+begin;
+insert into public.dev_community_contacts(id,first_source) values
+ ('10000000-0000-4000-8000-000000000001','manual'),('10000000-0000-4000-8000-000000000002','manual');
+insert into public.dev_contributors(contact_id) select id from public.dev_community_contacts
+ where id in ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
+insert into public.dev_rein_platform_links(id,platform,platform_workspace_id,platform_user_id,contact_id,
+ status,validity_expires_at,verified_at,verified_by)
+ select id,'slack','team','U'||right(id::text,1),id,'verified',now()+interval '7 days',now(),'fixture'
+ from public.dev_community_contacts where id in ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
+insert into public.dev_rein_service_callers(caller_id,label,credential_hash,scopes,platform_allowlist,channel_allowlist,created_by)
+ values ('worker','fixture','digest',array['activity.reminders'],'[{"platform":"slack","workspace_id":"team"}]','["space"]','fixture'),
+        ('relay','fixture','relayhash',array['ingress.relay'],'[{"platform":"slack","workspace_id":"team"}]','["space"]','fixture');
+insert into public.dev_events(id,slug,title,summary,format,timezone,external_registration_url,relationship)
+ values ('20000000-0000-4000-8000-000000000001','reminder-fixture','Fixture','Test','online',
+   'UTC',
+   'https://example.invalid','Independent');
+-- Keep the accepting instant in the local daytime throughout the year.
+update public.dev_events set timezone = (select name from pg_timezone_names
+ where name like 'Etc/GMT%' and extract(hour from now() at time zone name)=12 limit 1)
+ where slug='reminder-fixture';
+insert into public.dev_event_sessions(id,event_id,starts_at,ends_at) values
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+ date_trunc('second',now())+interval '24 hours -10 seconds',now()+interval '25 hours');
+
+create function pg_temp.call_reminder(op text, args jsonb default '{}') returns jsonb language sql as $$
+ select public.dev_activity_reminder('worker','digest',op,
+ '{"workspaceId":"team","pilotId":"pilot","activityId":"20000000-0000-4000-8000-000000000001"}'::jsonb || args)
+$$;
+do $test$
+begin
+  if pg_temp.call_reminder('snapshot') is not null then raise exception 'Ordinary event enrolled'; end if;
+end
+$test$;
+insert into public.dev_event_reminder_pilots(event_id,session_id,workspace_id,pilot_id,space_id,
+ caller_id,private_space_reference,approval_reference,approved_publication,lead_contact_id,lead_link_id,accepted_link_id,consent_reference,state,valid_until)
+ values ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','team','pilot','space',
+ 'worker','fixture-private','fixture-approval',now(),'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+ '10000000-0000-4000-8000-000000000001','fixture-acceptance','active',now()+interval '7 days');
+-- End of enrollment fixture.
+do $test$
+declare
+  snap jsonb;
+  body jsonb;
+  saved jsonb;
+  ms bigint;
+  k text;
+  client text;
+  prefix text;
+  proof uuid := gen_random_uuid();
+begin
+  foreach prefix in array array['dev_', 'prod_'] loop
+    foreach client in array array['anon','authenticated'] loop
+      if has_function_privilege(client,prefix||'activity_reminder(text,text,text,jsonb)','EXECUTE')
+        or has_table_privilege(client,prefix||'event_reminder_pilots','select,insert,update,delete')
+        or has_table_privilege(client,prefix||'event_reminder_receipts','select,insert,update,delete') then
+        raise exception 'Unexpected client privilege';
+      end if;
+    end loop;
+  end loop;
+  if public.dev_reminder_allowed_at('2030-01-10 21:00Z','UTC') <> '2030-01-11 09:00Z'
+    or public.dev_reminder_allowed_at('2030-01-10 20:59Z','UTC') <> '2030-01-10 20:59Z'
+    or public.dev_reminder_allowed_at('2030-01-10 09:00Z','UTC') <> '2030-01-10 09:00Z'
+    or public.dev_reminder_allowed_at('2027-03-14 06:00Z','America/Los_Angeles') <> '2027-03-14 16:00Z'
+    then raise exception 'Quiet hours or DST'; end if;
+  if pg_temp.call_reminder('snapshot')->>'status' <> 'paused' then raise exception 'Draft activated'; end if;
+  update public.dev_events set publication_status='published',published_at=now()-interval '1 second' where slug='reminder-fixture';
+  if pg_temp.call_reminder('snapshot')->>'status' is distinct from 'paused' then raise exception 'Wrong publication'; end if;
+  update public.dev_events set published_at=now() where slug='reminder-fixture';
+  set local role service_role;
+  snap := pg_temp.call_reminder('snapshot');
+  if snap->>'leadId' is distinct from 'U1' or snap->>'status' <> 'active' or snap <> pg_temp.call_reminder('snapshot')
+    or snap->>'spaceId' <> 'space' or snap->>'snooze' is not null then raise exception 'Bad snapshot %',snap; end if;
+  if pg_temp.call_reminder('snapshot','{"pilotId":"other"}') is not null
+    or pg_temp.call_reminder('snapshot','{"workspaceId":"other"}') is not null
+    or pg_temp.call_reminder('receipt','{"deliveryKey":"absent"}') is not null
+    then raise exception 'Scope or receipt leak'; end if;
+  ms := (extract(epoch from (snap->>'startsAt')::timestamptz)*1000)::bigint;
+  k := encode(sha256(convert_to('["team","pilot","20000000-0000-4000-8000-000000000001"]','UTF8')),'hex');
+  k := encode(sha256(convert_to('["'||k||'",'||ms||',24]','UTF8')),'hex');
+  body := jsonb_build_object('revision',snap->'revision','leadId','U1','spaceId','space','hours',24,
+    'deliveryKey',k,'dueAt',ms-86400000,'expiresAt',ms-86400000+90000);
+  if pg_temp.call_reminder('dispatch',body||'{"leadId":"U2"}') is not null
+    or pg_temp.call_reminder('dispatch',body||'{"spaceId":"other"}') is not null
+    or pg_temp.call_reminder('dispatch',body||'{"dueAt":1}') is not null
+    or pg_temp.call_reminder('dispatch',body||'{"revision":0}') is not null
+    or pg_temp.call_reminder('dispatch',body||'{"deliveryKey":"fake"}') is not null
+    then raise exception 'Accepted stale or forged dispatch'; end if;
+  saved := pg_temp.call_reminder('dispatch',body);
+  if saved->>'status' is distinct from 'accepted' or saved <> pg_temp.call_reminder('dispatch',body)
+    or saved <> pg_temp.call_reminder('receipt',body) then raise exception 'Receipt mismatch %',saved; end if;
+  reset role;
+  update public.dev_rein_service_callers set scopes=array['governance.read','activity.reminders'] where caller_id='worker';
+  if pg_temp.call_reminder('snapshot') is not null then raise exception 'Shared caller'; end if;
+  update public.dev_rein_service_callers set scopes=array['activity.reminders'] where caller_id='worker';
+  update public.dev_contributors set status='inactive' where contact_id='10000000-0000-4000-8000-000000000001';
+  if pg_temp.call_reminder('snapshot') ? 'leadId' or pg_temp.call_reminder('dispatch',body) is not null
+    or pg_temp.call_reminder('receipt',body)->>'status' <> 'rejected' then raise exception 'Role loss'; end if;
+  update public.dev_contributors set status='active' where contact_id='10000000-0000-4000-8000-000000000001';
+  snap := pg_temp.call_reminder('snapshot');
+  if pg_temp.call_reminder('dispatch',body) is not null then raise exception 'Stale revision'; end if;
+
+  insert into public.dev_rein_ingress_assertions(id,assertion_token_hash,caller_id,platform,platform_workspace_id,
+    platform_user_id,platform_channel_id,event_id,source,payload_digest,expires_at,event_at)
+    values(proof,'test-hash','relay','slack','team','U1','space','test','relay','test',now()+interval '1 minute',now());
+  body := body || jsonb_build_object('revision',snap->'revision','hours',2,'minutes',60,'requestId',proof);
+  set local role service_role;
+  if pg_temp.call_reminder('snooze',body) is not null then raise exception 'Worker approved delay'; end if;
+  reset role;
+  if pg_temp.call_reminder('snooze',body||'{"minutes":30}') is not null
+    or pg_temp.call_reminder('snooze',body||'{"hours":24}') is not null
+    or pg_temp.call_reminder('snooze',body) is null then raise exception 'Delay eligibility'; end if;
+  snap := pg_temp.call_reminder('snapshot');
+  if snap#>>'{snooze,id}' is distinct from proof::text
+    or pg_temp.call_reminder('snooze',body||jsonb_build_object('revision',snap->'revision')) is not null
+    then raise exception 'Delay missing or repeated'; end if;
+  update public.dev_event_sessions set starts_at=starts_at+interval '5 minutes' where id='30000000-0000-4000-8000-000000000001';
+  snap := pg_temp.call_reminder('snapshot');
+  if snap->>'snooze' is not null or pg_temp.call_reminder('snooze',body||jsonb_build_object('revision',snap->'revision')) is not null
+    then raise exception 'Delay moved to new schedule or reset'; end if;
+  update public.dev_event_reminder_pilots set lead_link_id='10000000-0000-4000-8000-000000000002',
+    lead_contact_id='10000000-0000-4000-8000-000000000002',accepted_link_id=null,consent_reference=null,state='handoff_pending' where pilot_id='pilot';
+  snap := pg_temp.call_reminder('snapshot');
+  if snap ? 'leadId' or snap->>'status' <> 'handoff_pending' then raise exception 'Handoff leak'; end if;
+  update public.dev_event_reminder_pilots set accepted_link_id=lead_link_id,consent_reference='fresh',state='active' where pilot_id='pilot';
+  if pg_temp.call_reminder('snapshot')->>'leadId' is distinct from 'U2' then raise exception 'Handoff failed'; end if;
+  update public.dev_events set publication_status='cancelled' where slug='reminder-fixture';
+  snap := pg_temp.call_reminder('snapshot');
+  if snap ? 'leadId' or snap->>'status' <> 'cancelled' or pg_temp.call_reminder('dispatch',body) is not null
+    then raise exception 'Cancellation'; end if;
+  update public.dev_events set publication_status='published' where slug='reminder-fixture';
+  if pg_temp.call_reminder('snapshot')->>'status' <> 'cancelled' then raise exception 'Reactivated'; end if;
+end
+$test$;
+rollback;
