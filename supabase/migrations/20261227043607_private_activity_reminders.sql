@@ -31,8 +31,10 @@ begin
         projection text,
         delayed_hours integer check (delayed_hours in (24,2)),
         delay_id uuid unique,
-        delay_schedule text,
-        check (num_nonnulls(delayed_hours,delay_id,delay_schedule) in (0,3)),
+        delay_starts_at timestamptz,
+        delay_timezone text,
+        delay_lead_id text,
+        check (num_nonnulls(delayed_hours,delay_id,delay_starts_at,delay_timezone,delay_lead_id) in (0,5)),
         check (state <> 'active' or (approved_publication is not null and approval_reference is not null and consent_reference is not null
           and accepted_link_id is not null and accepted_link_id = lead_link_id))
       );
@@ -63,8 +65,8 @@ begin
           if (old.event_id,old.workspace_id,old.pilot_id,old.space_id,old.caller_id,old.session_id)
             is distinct from (new.event_id,new.workspace_id,new.pilot_id,new.space_id,new.caller_id,new.session_id)
             or old.state in ('cancelled','completed') and new.state <> old.state
-            or old.delay_id is not null and (new.delay_id,new.delayed_hours,new.delay_schedule)
-              is distinct from (old.delay_id,old.delayed_hours,old.delay_schedule) then
+            or old.delay_id is not null and (new.delay_id,new.delayed_hours,new.delay_starts_at,new.delay_timezone,new.delay_lead_id)
+              is distinct from (old.delay_id,old.delayed_hours,old.delay_starts_at,old.delay_timezone,old.delay_lead_id) then
             raise exception 'Immutable reminder binding';
           end if;
           if (old.lead_link_id, old.lead_contact_id) is distinct from (new.lead_link_id, new.lead_contact_id) and
@@ -175,9 +177,11 @@ begin
         if event_row.timezone <> 'UTC' and event_row.timezone not like '%/%' then return null; end if;
         if event_row.starts_at <> date_trunc('milliseconds',event_row.starts_at)
           or not exists (select from pg_timezone_names where name = event_row.timezone) then return null; end if;
-        if pilot.delay_schedule = schedule_key then
+        -- Preserve the original authorization across rescheduling and accepted handoffs.
+        if pilot.delay_id is not null then
           delay := jsonb_build_object('id',pilot.delay_id,'hours',pilot.delayed_hours,'minutes',60,
-            'authorized',true,'leadId',lead.uid);
+            'authorized',true,'leadId',pilot.delay_lead_id,'timeZone',pilot.delay_timezone,
+            'startsAt',to_char(pilot.delay_starts_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
         end if;
         if p_action = 'snapshot' then
           return snapshot || jsonb_build_object('leadId',lead.uid,'acceptedLeadId',lead.uid,
@@ -208,11 +212,13 @@ begin
           if not found or instant > due or instant >= lead.validity_expires_at or instant >= pilot.valid_until
             then return null; end if;
           update public.@event_reminder_pilots set delay_id = (p_input->>'requestId')::uuid,
-            delayed_hours = slot, delay_schedule = schedule_key where event_id = pilot.event_id;
+            delayed_hours = slot, delay_starts_at = event_row.starts_at, delay_timezone = event_row.timezone,
+            delay_lead_id = lead.uid where event_id = pilot.event_id;
           return jsonb_build_object('ok',true);
         end if;
         if p_action is distinct from 'dispatch' then return null; end if;
-        if delay is not null and pilot.delayed_hours = slot then
+        if pilot.delayed_hours = slot and pilot.delay_starts_at = event_row.starts_at
+          and pilot.delay_timezone = event_row.timezone then
           due := public.@reminder_allowed_at(due + interval '1 hour', event_row.timezone);
         end if;
         expiry := least(due + interval '90 seconds', event_row.starts_at);

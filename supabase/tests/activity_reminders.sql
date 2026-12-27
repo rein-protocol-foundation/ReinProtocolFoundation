@@ -41,6 +41,7 @@ insert into public.dev_event_reminder_pilots(event_id,session_id,workspace_id,pi
 do $test$
 declare
   snap jsonb;
+  original_delay jsonb;
   body jsonb;
   saved jsonb;
   ms bigint;
@@ -111,19 +112,30 @@ begin
     or pg_temp.call_reminder('snooze',body||'{"hours":24}') is not null
     or pg_temp.call_reminder('snooze',body) is null then raise exception 'Delay eligibility'; end if;
   snap := pg_temp.call_reminder('snapshot');
-  if snap#>>'{snooze,id}' is distinct from proof::text
+  original_delay := snap->'snooze';
+  if original_delay is distinct from jsonb_build_object('id',proof,'hours',2,'minutes',60,
+      'leadId','U1','authorized',true,'startsAt',snap->'startsAt','timeZone',snap->'timeZone')
     or pg_temp.call_reminder('snooze',body||jsonb_build_object('revision',snap->'revision')) is not null
     then raise exception 'Delay missing or repeated'; end if;
-  update public.dev_event_sessions set starts_at=starts_at+interval '5 minutes' where id='30000000-0000-4000-8000-000000000001';
-  snap := pg_temp.call_reminder('snapshot');
-  if snap->>'snooze' is not null or pg_temp.call_reminder('snooze',body||jsonb_build_object('revision',snap->'revision')) is not null
-    then raise exception 'Delay moved to new schedule or reset'; end if;
   update public.dev_event_reminder_pilots set lead_link_id='10000000-0000-4000-8000-000000000002',
     lead_contact_id='10000000-0000-4000-8000-000000000002',accepted_link_id=null,consent_reference=null,state='handoff_pending' where pilot_id='pilot';
   snap := pg_temp.call_reminder('snapshot');
   if snap ? 'leadId' or snap->>'status' <> 'handoff_pending' then raise exception 'Handoff leak'; end if;
   update public.dev_event_reminder_pilots set accepted_link_id=lead_link_id,consent_reference='fresh',state='active' where pilot_id='pilot';
-  if pg_temp.call_reminder('snapshot')->>'leadId' is distinct from 'U2' then raise exception 'Handoff failed'; end if;
+  snap := pg_temp.call_reminder('snapshot');
+  if snap->>'leadId' is distinct from 'U2' or snap->'snooze' is distinct from original_delay
+    or original_delay->>'startsAt' <> snap->>'startsAt' or original_delay->>'timeZone' <> snap->>'timeZone'
+    then raise exception 'Handoff lost the original authorization'; end if;
+  body := body || '{"leadId":"U2"}';
+  update public.dev_events set timezone='UTC' where slug='reminder-fixture';
+  snap := pg_temp.call_reminder('snapshot');
+  if snap->'snooze' is distinct from original_delay or snap->>'timeZone'=original_delay->>'timeZone'
+    then raise exception 'Delay moved to another zone'; end if;
+  update public.dev_event_sessions set starts_at=starts_at+interval '5 minutes' where id='30000000-0000-4000-8000-000000000001';
+  snap := pg_temp.call_reminder('snapshot');
+  if snap->'snooze' is distinct from original_delay or snap->>'startsAt'=original_delay->>'startsAt'
+    or pg_temp.call_reminder('snooze',body||jsonb_build_object('revision',snap->'revision')) is not null
+    then raise exception 'Delay moved to new schedule or reset'; end if;
   update public.dev_events set publication_status='cancelled' where slug='reminder-fixture';
   snap := pg_temp.call_reminder('snapshot');
   if snap ? 'leadId' or snap->>'status' <> 'cancelled' or pg_temp.call_reminder('dispatch',body) is not null
