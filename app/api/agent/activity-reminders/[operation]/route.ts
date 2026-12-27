@@ -12,14 +12,29 @@ const dispatch = receipt.extend({
   dueAt: z.int().positive(), expiresAt: z.int().positive(),
 })
 
+const user = z.string().max(128).regex(/^[UW][A-Z0-9]+$/)
+const binding = {
+  receiptId: z.uuidv4(), spaceId: z.string().max(128).regex(/^D[A-Z0-9]+$/),
+  botUserId: user, leadId: user,
+}
+const claim = dispatch.extend({ ...binding, peerId: user, verifiedAt: z.int().positive() })
+  .refine(input => input.peerId === input.leadId && input.botUserId !== input.leadId)
+const confirm = receipt.extend({
+  ...binding, attemptId: z.uuidv4(), clientMsgId: z.uuidv4(),
+  messageTs: z.string().regex(/^[0-9]{10}[.][0-9]{6}$/),
+}).refine(input => input.attemptId === input.clientMsgId)
+const operations = { snapshot: scope, dispatch, receipt, claim, confirm } as const
+
 const headers = { 'Cache-Control': 'private, no-store' }
 const deny = (status: number) => new Response(null, { status, headers })
 
-// Machine intake only. Never accept a destination, message, clock, role or human proof here.
+// The sender attests a live IM and provider readback. It cannot change the enrolled target.
 export async function POST(request: Request, { params }: { params: Promise<{ operation: string }> }) {
   if (process.env.FOUNDATION_ACTIVITY_REMINDERS_ENABLED !== 'true') return deny(403)
   const { operation } = await params
-  const schema = operation === 'snapshot' ? scope : operation === 'dispatch' ? dispatch : operation === 'receipt' ? receipt : null
+  const delivery = operation === 'claim' || operation === 'confirm'
+  if (delivery && process.env.FOUNDATION_ACTIVITY_DELIVERY_ENABLED !== 'true') return deny(403)
+  const schema = Object.hasOwn(operations, operation) ? operations[operation as keyof typeof operations] : null
   if (!schema || request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return deny(400)
   const input = schema.safeParse(await request.json().catch(() => null))
   if (!input.success) return deny(400)
@@ -27,11 +42,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ ope
     const credentials = readCallerHeaders(request)
     if (!credentials) return deny(401)
     const auth = await authenticateCaller(request, {
-      scope: 'activity.reminders', platform: 'slack', workspaceId: input.data.workspaceId,
+      scope: delivery ? 'activity.delivery' : 'activity.reminders', platform: 'slack', workspaceId: input.data.workspaceId,
     })
     if (!auth.ok || auth.caller.scopes.length !== 1) return deny(403)
     // Recheck the credential digest, exclusive scope and exact allowlists under the DB lock.
-    const { data, error } = await requireSecretClient().rpc('activity_reminder', {
+    const { data, error } = await requireSecretClient().rpc(delivery ? 'activity_delivery' : 'activity_reminder', {
       p_caller: auth.caller.callerId, p_digest: hashServiceCredential(credentials.secret),
       p_action: operation, p_input: input.data,
     })

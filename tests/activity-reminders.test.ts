@@ -96,3 +96,57 @@ it('never exposes storage failures or fabricates acceptance after an ambiguous w
     expect(await result.text()).toBe('')
   }
 })
+
+const receiptId = '50000000-0000-4000-8000-000000000001'
+const attemptId = '60000000-0000-4000-8000-000000000001'
+const audience = { receiptId, botUserId: 'UBOT', spaceId: 'DTEST', leadId: 'U1' }
+const claim = { ...dispatch, ...audience, peerId: 'U1', verifiedAt: dueAt }
+const confirmation = { ...scope, ...audience, deliveryKey, attemptId, clientMsgId: attemptId, messageTs: '1894240801.123456' }
+const sender = { ...machine, caller_id: 'sender', scopes: ['activity.delivery'], channel_allowlist: ['DTEST'] }
+
+it('never promotes an intake caller or enables delivery implicitly', async () => {
+  for (const [op, input] of [['claim', claim], ['confirm', confirmation]] as const) {
+    vi.stubEnv('FOUNDATION_ACTIVITY_DELIVERY_ENABLED', undefined)
+    expect((await submit(op, input)).status).toBe(403)
+    vi.stubEnv('FOUNDATION_ACTIVITY_DELIVERY_ENABLED', 'true')
+    expect((await submit(op, input)).status).toBe(403)
+  }
+  caller.mockResolvedValue({ data: sender })
+  expect((await submit('dispatch', dispatch)).status).toBe(403)
+  vi.stubEnv('FOUNDATION_ACTIVITY_REMINDERS_ENABLED', 'false')
+  expect((await submit('claim', claim)).status).toBe(403)
+  expect(rpc).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['claim', { ...claim, peerId: 'U2' }], ['claim', { ...claim, botUserId: 'U1' }],
+  ['claim', { ...claim, spaceId: 'COTHER' }], ['claim', { ...claim, verifiedAt: null }],
+  ['claim', { ...claim, text: 'arbitrary' }], ['confirm', { ...confirmation, clientMsgId: receiptId }],
+  ['confirm', { ...confirmation, messageTs: '1.123456' }], ['confirm', { ...confirmation, messageTs: null }],
+  ['confirm', { ...confirmation, status: 'delivered' }],
+] as const)('rejects malformed %s evidence', async (op, input) => {
+  vi.stubEnv('FOUNDATION_ACTIVITY_DELIVERY_ENABLED', 'true')
+  caller.mockResolvedValue({ data: sender })
+  expect((await submit(op, input)).status).toBe(400)
+  expect(rpc).not.toHaveBeenCalled()
+})
+
+it('uses the sender RPC only and refuses ambiguous claims without retry', async () => {
+  vi.stubEnv('FOUNDATION_ACTIVITY_DELIVERY_ENABLED', 'true')
+  caller.mockResolvedValue({ data: sender })
+  const permit = { ok: true, deliveryKey, receiptId, attemptId, notAfter: dueAt + 3000 }
+  const delivered = { ok: true, deliveryKey, receiptId, status: 'delivered' }
+  rpc.mockResolvedValueOnce({ data: permit }).mockResolvedValueOnce({ data: delivered }).mockRejectedValueOnce(new Error('private'))
+  for (const [op, input, output] of [['claim', claim, permit], ['confirm', confirmation, delivered]] as const) {
+    const response = await submit(op, input)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(output)
+    expect(rpc).toHaveBeenLastCalledWith('activity_delivery', {
+      p_action: op, p_input: input, p_caller: 'sender', p_digest: machine.credential_hash,
+    })
+  }
+  const ambiguous = await submit('claim', claim)
+  expect(ambiguous.status).toBe(503)
+  expect(await ambiguous.text()).toBe('')
+  expect(rpc).toHaveBeenCalledTimes(3)
+})
