@@ -10,8 +10,9 @@ begin
     foreach role_name in array array['anon','authenticated','service_role'] loop
       if has_function_privilege(role_name,prefix||'reminder_rehearsal(uuid,uuid,text,integer,timestamptz,integer)',
         'execute') <> (role_name='service_role') then raise exception 'unexpected RPC privilege'; end if;
-      foreach relation in array array['permit','receipt','visibility'] loop
+      foreach relation in array array['permit','receipt','visibility','audit'] loop
         if has_table_privilege(role_name,'reminder_rehearsal.'||prefix||relation,'select,insert,update,delete')
+          or has_any_column_privilege(role_name,'reminder_rehearsal.'||prefix||relation,'select,insert,update')
           or not (select relrowsecurity from pg_class where oid=('reminder_rehearsal.'||prefix||relation)::regclass)
           then raise exception 'private table exposed'; end if;
       end loop;
@@ -42,11 +43,21 @@ create function pg_temp.act(n int, actor int, op text, v int default null, h int
   start_time timestamptz default null) returns jsonb language sql as $$
   select dev_reminder_rehearsal(pg_temp.ident(n),pg_temp.ident(actor),op,v,start_time,h)
 $$;
+create temp table audit_baseline on commit drop as
+  select jsonb_agg(to_jsonb(a) order by id) original from dev_admin_audit_log a
+    where entity_id in (pg_temp.ident(11),pg_temp.ident(12));
+grant select on pg_temp.audit_baseline to service_role;
 -- Race fixture boundary.
 select pg_temp.enroll(11),pg_temp.enroll(12);
 
 -- Ordinary events retain their normal lifecycle. Neither a withdrawn publication
 -- nor old administrator evidence may be mistaken for a never-published draft.
+update dev_events set attendance_status='open' where id=pg_temp.ident(16);
+update dev_events set attendance_status='closed' where id=pg_temp.ident(16);
+do $$ begin
+  if exists (select from reminder_rehearsal.dev_visibility where event_id=pg_temp.ident(16))
+    then raise exception 'unprotected draft retained a guard marker'; end if;
+end $$;
 update dev_events set publication_status='published' where id=pg_temp.ident(13);
 update dev_events set publication_status='draft' where id=pg_temp.ident(13);
 insert into dev_admin_audit_log(actor_type,action,entity_type,entity_id,details)
@@ -121,14 +132,48 @@ begin
     or pg_temp.act(11,1,'cancel',11) is null then raise exception 'restore replay'; end if;
 end $flow$;
 reset role;
+-- The ordinary admin dashboard uses service_role SELECT * including details.
+-- Compare entire rows, not just the action name, with the before-enrollment feed.
+create function pg_temp.check_private() returns void language plpgsql as $$
+begin
+  if pg_temp.act(11,3,'view') is not null or pg_temp.act(12,3,'view') is not null then
+    raise exception 'unappointed administrator can reconstruct the rehearsal';
+  end if;
+  if (select jsonb_agg(to_jsonb(a) order by id) from dev_admin_audit_log a
+      where entity_id in (pg_temp.ident(11),pg_temp.ident(12))) is distinct from
+      (select original from pg_temp.audit_baseline) then raise exception 'ordinary feed changed'; end if;
+  begin
+    perform * from reminder_rehearsal.dev_audit;
+    raise exception 'private history accessible via service client';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local role service_role;
+select pg_temp.check_private();
+reset role;
 update dev_admin_users set active=false where user_id=pg_temp.ident(1);
 do $$ begin
   if pg_temp.act(11,1,'release',12) is not null or pg_temp.act(12,1,'view') is not null
     then raise exception 'inactive administrator'; end if;
 end $$;
 update dev_admin_users set active=true where user_id=pg_temp.ident(1);
+savepoint revoke_permit;
+update reminder_rehearsal.dev_permit set revoked_at=clock_timestamp() where event_id=pg_temp.ident(12);
+set local role service_role;
+select pg_temp.check_private();
+do $$ begin
+  if pg_temp.act(12,1,'view') is distinct from '{"expired":true,"version":3,"simulationOnly":true}'::jsonb
+    or pg_temp.act(12,2,'view') is not null then raise exception 'revoked plan disclosed'; end if;
+end $$;
+rollback to revoke_permit;
 update reminder_rehearsal.dev_permit set valid_until=now()-interval '1 second' where event_id=pg_temp.ident(12);
 select pg_temp.protected(12);
+set local role service_role;
+select pg_temp.check_private();
+do $$ begin
+  if pg_temp.act(12,1,'view') is distinct from '{"expired":true,"version":3,"simulationOnly":true}'::jsonb
+    or pg_temp.act(12,2,'view') is not null then raise exception 'expired plan disclosed'; end if;
+end $$;
+reset role;
 
 set local role anon;
 do $$ begin
@@ -143,14 +188,19 @@ rollback to release_rollback;
 select pg_temp.protected(11);
 do $finish$
 begin
-  if pg_temp.act(12,1,'view') is distinct from '{"expired":true,"version":3,"simulationOnly":true}'::jsonb
-    or pg_temp.act(12,2,'view') is not null then raise exception 'expired contents visible'; end if;
   if pg_temp.act(12,1,'simulate',3,2) is not null or pg_temp.act(12,1,'restore',3) is not null
     or pg_temp.act(12,2,'release',3) is not null or pg_temp.act(12,1,'release',3) is null
     or pg_temp.act(11,1,'release',12) is null or pg_temp.act(11,1,'restore',12) is not null
     then raise exception 'expiry or release'; end if;
-  if (select count(*) from dev_admin_audit_log where action='rehearsal.release'
-    and entity_id in (pg_temp.ident(11),pg_temp.ident(12)))<>2
+  if (select count(*) from reminder_rehearsal.dev_audit where action='release'
+    and actor_type='admin' and actor_id=pg_temp.ident(1)::text
+    and event_id in (pg_temp.ident(11),pg_temp.ident(12)))<>2
+    or (select count(*) from reminder_rehearsal.dev_audit where event_id=pg_temp.ident(11))<>13
+    or (select count(*) from reminder_rehearsal.dev_audit where event_id=pg_temp.ident(12))<>4
+    or not exists(select from reminder_rehearsal.dev_audit where event_id=pg_temp.ident(11)
+      and version=7 and action='accept' and actor_id=pg_temp.ident(2)::text)
+    or exists(select from dev_admin_audit_log where entity_id in (pg_temp.ident(11),pg_temp.ident(12))
+      and (action<>'event.created' or details<>'{}'::jsonb))
     or exists(select from dev_events where id in (pg_temp.ident(11),pg_temp.ident(12))
        and (publication_status<>'draft' or published_at is not null or attendance_status<>'closed'))
     or exists(select from dev_event_sessions where id in (pg_temp.ident(21),pg_temp.ident(22))
@@ -160,6 +210,9 @@ begin
     or exists(select from dev_event_delivery_grants where event_id in (pg_temp.ident(11),pg_temp.ident(12)))
     then raise exception 'missing audit or live effect'; end if;
 end $finish$;
+set local role service_role;
+select pg_temp.check_private();
+reset role;
 -- Only a new, separate action after explicit release can publish.
 update dev_events set publication_status='published' where id=pg_temp.ident(11);
 rollback;

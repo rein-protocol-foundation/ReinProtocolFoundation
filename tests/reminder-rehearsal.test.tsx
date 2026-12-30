@@ -6,7 +6,7 @@ import { ReminderRehearsal } from '@/components/reminder-rehearsal'
 import { readRehearsal, type Rehearsal } from '@/lib/admin/reminder-rehearsal'
 
 const mocks = vi.hoisted(() => ({
-  rpc: vi.fn(), getUser: vi.fn(), admin: vi.fn(), cache: vi.fn(), upsert: vi.fn(),
+  rpc: vi.fn(), getUser: vi.fn(), admin: vi.fn(), update: vi.fn(), cache: vi.fn(), upsert: vi.fn(),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: mocks.cache }))
 vi.mock('@/lib/email', () => ({}))
@@ -17,7 +17,7 @@ vi.mock('@/lib/supabase/secret', () => ({
   requireSecretClient: () => ({
     from: (table: string) => {
       if (table !== 'admin_users') throw new Error('Unexpected table')
-      return { select: () => ({ eq: () => ({ maybeSingle: mocks.admin }) }), upsert: mocks.upsert }
+      return { update: mocks.update, upsert: mocks.upsert }
     },
     rpc: mocks.rpc,
   }),
@@ -43,6 +43,19 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.stubEnv('FOUNDATION_REMINDER_REHEARSAL_ENABLED', 'true')
   mocks.getUser.mockResolvedValue({ data: { user: { id: actor, email: 'fixture@example.invalid' } } })
+  vi.stubEnv('ADMIN_EMAILS', '')
+  mocks.update.mockImplementation(values => {
+    expect(values).toEqual({ email: 'fixture@example.invalid', last_seen_at: expect.any(String) })
+    const filters: unknown[] = []
+    return {
+      eq(key: string, value: unknown) { filters.push([key, value]); return this },
+      select(key: string) {
+        expect(key).toBe('active')
+        expect(filters).toEqual([['user_id', actor], ['active', true]])
+        return { maybeSingle: mocks.admin }
+      },
+    }
+  })
   mocks.admin.mockResolvedValue({ data: { active: true } })
   mocks.rpc.mockResolvedValue({ data: { simulationOnly: true, version: 5 } })
 })
@@ -67,6 +80,33 @@ it('requires the verified admin session for both reads and actions', async () =>
   expect(mocks.rpc).not.toHaveBeenCalled()
 })
 
+it('refuses a disable between session verification and the conditional write', async () => {
+  display()
+  const pending = Promise.withResolvers<{ data: null }>()
+  const started = Promise.withResolvers<void>()
+  mocks.admin.mockImplementationOnce(() => { started.resolve(); return pending.promise })
+  const read = readRehearsal(id)
+  await started.promise
+  expect(mocks.getUser).toHaveBeenCalledOnce()
+  pending.resolve({ data: null })
+  await expect(read).rejects.toThrow(/NEXT_REDIRECT/)
+  mocks.admin.mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: { active: true }, error: { code: 'failed' } })
+  expect((await submit(form('Record simulated reminder'))).status).toBe('error')
+  expect((await submit(form('Cancel rehearsal'))).status).toBe('error')
+  expect(mocks.upsert).not.toHaveBeenCalled()
+  expect(mocks.rpc).not.toHaveBeenCalled()
+})
+
+it('retains provisioning only for the configured email allowlist', async () => {
+  vi.stubEnv('ADMIN_EMAILS', 'Fixture@EXAMPLE.INVALID')
+  mocks.rpc.mockResolvedValueOnce({ data: null })
+  expect(await readRehearsal(id)).toBeNull()
+  expect(mocks.upsert).toHaveBeenCalledWith({
+    user_id: actor, email: 'fixture@example.invalid', active: true, last_seen_at: expect.any(String),
+  }, { onConflict: 'user_id' })
+  expect(mocks.update).not.toHaveBeenCalled()
+})
+
 it('renders the private DTO and accepts only a simulation receipt for the current version', async () => {
   mocks.rpc.mockResolvedValueOnce({ data: state })
   expect(await readRehearsal(id)).toEqual(state)
@@ -85,6 +125,24 @@ it('renders the private DTO and accepts only a simulation receipt for the curren
   expect(await readRehearsal(id)).toBe('unavailable')
   mocks.rpc.mockResolvedValueOnce({ error: { message: 'sensitive' } })
   expect(await submit(form(label))).not.toHaveProperty('message', 'sensitive')
+})
+
+it('hides plans and receipts from unappointed and expired administrators', async () => {
+  mocks.rpc.mockResolvedValueOnce({ data: null })
+  expect(await readRehearsal(id)).toBeNull()
+  const expired = { simulationOnly: true, expired: true, version: 7 } as const
+  mocks.rpc.mockResolvedValueOnce({ data: { ...expired, receipts: [{ due: at }] } })
+  expect(await readRehearsal(id)).toBe('unavailable')
+  mocks.rpc.mockResolvedValueOnce({ data: expired })
+  const result = await readRehearsal(id)
+  expect(result).toEqual(expired)
+  if (!result || result === 'unavailable') throw new Error('expected release control')
+  const view = render(<AdminI18nProvider language="en">
+    <ReminderRehearsal event={id} state={result} t={value => value}/>
+  </AdminI18nProvider>)
+  expect(screen.getAllByRole('button')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Release draft protection' })).toBeEnabled()
+  expect(view.container.innerHTML).not.toMatch(/UTC|simulated start|receipts|hours before|2031-01/i)
 })
 
 it('rejects recipient, actor, publication, duplicate and invalid form inputs', async () => {

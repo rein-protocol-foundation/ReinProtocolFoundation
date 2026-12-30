@@ -40,6 +40,20 @@ an accepted lead, an exact private space and independent delivery evidence.
    publish, reopen registration, change the session, reissue a task or authorize a future publication.
    If the owner is unavailable, keep the lock. Do not delete history or reset a permit.
 
+## Privacy and concurrency
+
+- Only the configured environment allowlist can provision an admin at sign-in. Other sessions
+  update email and last-seen time only if the verified user ID still has an active row. A missing
+  row or failed update denies access. The RPC checks active membership again under a row lock.
+- Enrollment and every operation that can take a closed draft out of protection compete on the
+  same private event key, including deletion and reopening registration. A stale repeatable-read
+  snapshot can fail with SQLSTATE 40001. Reload the current state before acting again. Enrollment
+  never touches the event's business fields. Unprotected drafts retain no temporary check marker.
+- Enrollment, transitions and release write a private journal in the same transaction. It records
+  event, version, action, actor and time only. Neither the general admin audit feed nor its details
+  receive rehearsal records. Application roles cannot read the journal. Revoked or expired permits
+  expose only the release control and version to the still-active original owner.
+
 ## Verification and rollback
 
 - Run lint, typecheck, unit tests and the build. The browser data runner includes
@@ -64,3 +78,8 @@ an accepted lead, an exact private space and independent delivery evidence.
 交接须有预先授权的另一名管理员确认。取消后恢复须原负责人在授权期内再次确认，旧版本失效。
 模拟回执仅表示未来时间的人工预演，不证明真实投递、正式审批、发布或付款。上线、登记、启用、
 解除保护和真实验收分别处理。回滚时先关闭入口并回退应用，保留数据库保护和审计记录。
+
+只有环境白名单可开通管理员权限。其他管理员登录时仅更新仍在职的记录，预演操作再加锁核验。
+登记与开放报名、删除、发布等操作共用私有唯一键。旧快照冲突后须刷新核实，不自动重试。
+登记、变更和解除仅写入私有审计表，普通日志及详情不展示预演记录。撤销或到期后，
+在职原负责人只能看到解除保护所需的信息。

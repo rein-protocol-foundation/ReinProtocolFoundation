@@ -13,7 +13,7 @@ begin
       -- Remember past publication when an ordinary event returns to draft.
       create table reminder_rehearsal.@visibility (
         event_id uuid primary key,
-        state text not null check (state in ('protected','ever_public'))
+        state text not null check (state in ('protected','ever_public','checking'))
       );
       create table reminder_rehearsal.@permit (
         event_id uuid primary key,
@@ -44,20 +44,41 @@ begin
         primary key(event_id,starts_at,hours),
         check (simulated_at < due_at and due_at < starts_at)
       );
+      -- Keep even action names and actor associations out of the general audit feed.
+      -- No schedule, slot, receipt payload or private reference belongs in this journal.
+      create table reminder_rehearsal.@audit (
+        event_id uuid not null,
+        version integer not null,
+        action text not null,
+        actor_type text not null check (actor_type in ('operator','admin')),
+        actor_id text not null,
+        recorded_at timestamptz not null default clock_timestamp(),
+        primary key(event_id,version)
+      );
+      alter table reminder_rehearsal.@audit enable row level security;
       alter table reminder_rehearsal.@visibility enable row level security;
       alter table reminder_rehearsal.@permit enable row level security;
       alter table reminder_rehearsal.@receipt enable row level security;
-      revoke all on reminder_rehearsal.@visibility, reminder_rehearsal.@permit, reminder_rehearsal.@receipt
+      revoke all on reminder_rehearsal.@audit, reminder_rehearsal.@visibility, reminder_rehearsal.@permit, reminder_rehearsal.@receipt
         from public,anon,authenticated,service_role;
 
       create function reminder_rehearsal.@guard() returns trigger language plpgsql security definer
         set search_path='' as $guard$
       begin
         if tg_op <> 'INSERT' then
-          if exists (select from reminder_rehearsal.@visibility where event_id=old.id and state='protected')
+          -- FOR UPDATE at enrollment does not change the event's row version.
+          -- An older snapshot may miss the permit. Arbitrate on the same unique
+          -- key even for DELETE, identity changes and reopening registration.
+          -- Remove only our own transient probe. Ordinary drafts keep no marker.
+          if old.publication_status='draft' and old.published_at is null and old.attendance_status='closed'
             and (tg_op='DELETE' or new.id<>old.id or new.publication_status<>'draft'
               or new.published_at is not null or new.attendance_status<>'closed') then
-            raise exception 'protected draft' using errcode='23514';
+            insert into reminder_rehearsal.@visibility values(old.id,'checking') on conflict do nothing;
+            if found then
+              delete from reminder_rehearsal.@visibility where event_id=old.id and state='checking';
+            elsif not exists (select from reminder_rehearsal.@visibility where event_id=old.id and state='ever_public') then
+              raise exception 'protected draft' using errcode='23514';
+            end if;
           end if;
           if old.publication_status='published' or old.published_at is not null then
             insert into reminder_rehearsal.@visibility values(old.id,'ever_public') on conflict do nothing;
@@ -102,8 +123,8 @@ begin
         new.version:=1;
         new.delayed_slot:=null;
         new.delayed_start:=null;
-        insert into public.@admin_audit_log(actor_type,actor_id,action,entity_type,entity_id,details)
-          values('system',current_user,'rehearsal.protected','event',new.event_id,jsonb_build_object('version',1));
+        insert into reminder_rehearsal.@audit(event_id,version,action,actor_type,actor_id)
+          values(new.event_id,1,'protected','operator',current_user);
         return new;
       end $enroll$;
       create trigger enroll before insert on reminder_rehearsal.@permit
@@ -208,10 +229,8 @@ begin
         update reminder_rehearsal.@permit set version=item.version+1, starts_at=item.starts_at,
           lead_id=item.lead_id,phase=item.phase,delayed_slot=item.delayed_slot,delayed_start=item.delayed_start
           where event_id=p_event;
-        insert into public.@admin_audit_log(actor_type,actor_id,action,entity_type,entity_id,details)
-          values('admin',p_actor,'rehearsal.'||p_action,'event',p_event,
-            jsonb_build_object('version',item.version+1,'phase',item.phase,'simulationOnly',true,
-              'start',item.starts_at,'hours',p_hours));
+        insert into reminder_rehearsal.@audit(event_id,version,action,actor_type,actor_id)
+          values(p_event,item.version+1,p_action,'admin',p_actor::text);
         return jsonb_build_object('simulationOnly',true,'version',item.version+1);
       end $rpc$;
       revoke all on function reminder_rehearsal.@guard(),reminder_rehearsal.@enroll(),

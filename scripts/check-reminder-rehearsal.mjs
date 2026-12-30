@@ -39,6 +39,33 @@ async function check() {
   await db.query(fixture)
   await db.query(fixture.split('-- Race fixture boundary.')[0] + '\ncommit;')
 
+  // Pin the old view *before* enrollment commits. A lock-only change on
+  // dev_events leaves its old tuple visible to this transaction.
+  const where = ' where id=' + id(14)
+  const before = (await db.query('select xmin, * from dev_events' + where)).rows[0]
+  await other.query('begin isolation level repeatable read')
+  await other.query('set local role service_role')
+  assert.equal((await other.query('select attendance_status from dev_events' + where)).rows[0].attendance_status, 'closed')
+  await db.query('select pg_temp.enroll(14)')
+  for (const sql of [
+    "update dev_events set attendance_status='open'" + where,
+    "update dev_events set attendance_status='waitlist'" + where,
+    "update dev_events set publication_status='archived'" + where,
+    "update dev_events set publication_status='cancelled'" + where,
+    'update dev_events set published_at=now()' + where,
+    'update dev_events set id=' + id(99) + where,
+    publish(14),
+    'delete from dev_events' + where,
+  ]) {
+    await other.query('savepoint stale')
+    await assert.rejects(other.query(sql), e => e.code === '40001', sql)
+    await other.query('rollback to stale')
+  }
+  await other.query('rollback')
+  assert.deepEqual((await db.query('select xmin, * from dev_events' + where)).rows[0], before)
+  await assert.rejects(db.query('delete from dev_events' + where), e => e.code === '23514')
+  assert.equal((await db.query('select state from reminder_rehearsal.dev_visibility where event_id=' + id(14))).rows[0].state, 'protected')
+
   async function race(first, second, expected, rollback = false) {
     await db.query('begin')
     await db.query(first)
@@ -64,6 +91,21 @@ async function check() {
   await race(call(11,'restore',4), call(11,'restore',4), null)
   await race('update dev_admin_users set active=false where user_id=' + id(1), call(11,'simulate',5,2), null)
   await db.query('update dev_admin_users set active=true where user_id=' + id(1))
+  // A verified session has seen an active user. Commit revocation while
+  // the server's conditional last-seen update is waiting on that exact row.
+  await other.query('set role service_role')
+  const admin = ' where user_id=' + id(1)
+  const touch = "update dev_admin_users set email='session@example.invalid',last_seen_at=clock_timestamp()" +
+    admin + ' and active=true returning active'
+  const beforeLogin = (await other.query('select * from dev_admin_users' + admin)).rows[0]
+  assert.equal(beforeLogin.active, true)
+  await race('update dev_admin_users set active=false' + admin, touch, 0)
+  assert.deepEqual((await other.query('select * from dev_admin_users' + admin)).rows[0], { ...beforeLogin, active: false })
+  assert.equal((await other.query(call(11,'view','null'))).rows[0].result, null)
+  assert.equal((await other.query(call(11,'simulate',5,2))).rows[0].result, null)
+  await db.query('update dev_admin_users set active=true' + admin)
+  assert.equal((await other.query(touch)).rowCount, 1)
+  await other.query('reset role')
   await db.query('select pg_temp.enroll(16)')
   await db.query(call(16,'start',1))
   await db.query(`update reminder_rehearsal.dev_permit set valid_until=clock_timestamp()+interval '500 milliseconds'
@@ -84,7 +126,7 @@ async function check() {
   assert.equal((await fresh.query(call(11,'simulate',5,24))).rows[0].result, null)
   assert.equal((await fresh.query(call(11,'simulate',2,2))).rows[0].result, null)
   await assert.rejects(fresh.query(publish(11)), e => e.code === '23514')
-  console.log('PASS: rehearsal SQL, concurrent transitions, rollback and PostgreSQL restart')
+  console.log('PASS: rehearsal SQL, stale snapshots, concurrent transitions, rollback and PostgreSQL restart')
 }
 
 let attempted = false
