@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { changeRehearsal } from '@/lib/admin/reminder-rehearsal'
 import { requireAdmin } from '@/lib/admin/auth'
 import { databaseRelation } from '@/lib/supabase/database-names'
 import { sendConversationInvitation, sendResourceUpdate } from '@/lib/email'
@@ -493,6 +494,7 @@ export type AdminFormActionId =
   | 'resend_contributor_verification'
   | 'restore_application'
   | 'review_resource_submission'
+  | 'reminder_rehearsal'
   | 'save_event_budget'
   | 'save_agent_settings'
   | 'save_setting'
@@ -525,6 +527,7 @@ const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promis
   resend_contributor_verification: resendContributorVerification,
   restore_application: restoreApplication,
   review_resource_submission: reviewResourceSubmission,
+  reminder_rehearsal: changeRehearsal,
   save_event_budget: saveEventBudget,
   save_agent_settings: saveAgentSettings,
   save_setting: saveSetting,
@@ -539,6 +542,10 @@ const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promis
 }
 
 function safeAdminFormError(error: unknown) {
+  if (error && typeof error === 'object' && 'code' in error && error.code === '23514' &&
+      'message' in error && error.message === 'protected draft') {
+    return 'This draft is protected. Publication and registration must remain closed.'
+  }
   const fallback = 'We could not complete this action. Review the fields and try again.'
   if (!(error instanceof Error)) return fallback
   if (process.env.NODE_ENV === 'development') return error.message
