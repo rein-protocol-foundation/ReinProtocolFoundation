@@ -52,8 +52,10 @@ describe('People directory hierarchy', () => {
     expect(within(contributors).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
       .toEqual(['Dwan Zhang', 'Yiming Zeng', 'Keming Li'])
     const members = screen.getByRole('heading', { name: 'Community members' }).parentElement!
-    expect(within(members).getByRole('heading', { name: 'Yicheng Zhang' })).toBeInTheDocument()
+    expect(within(members).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
+      .toEqual(['Yicheng Zhang', 'Sam Liu'])
     expect(within(members).getByText(/Yicheng researches/)).toBeInTheDocument()
+    expect(within(members).getByText(/Sam graduated/)).toBeInTheDocument()
   })
 
   it('places database core contributors before general members and deduplicates curated profiles', async () => {
