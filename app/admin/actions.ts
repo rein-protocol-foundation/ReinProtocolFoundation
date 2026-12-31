@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { changeBudgetRehearsal } from '@/lib/admin/budget-rehearsal'
 import { changeRehearsal } from '@/lib/admin/reminder-rehearsal'
 import { requireAdmin } from '@/lib/admin/auth'
 import { databaseRelation } from '@/lib/supabase/database-names'
@@ -494,6 +495,7 @@ export type AdminFormActionId =
   | 'resend_contributor_verification'
   | 'restore_application'
   | 'review_resource_submission'
+  | 'budget_rehearsal'
   | 'reminder_rehearsal'
   | 'save_event_budget'
   | 'save_agent_settings'
@@ -527,6 +529,7 @@ const adminFormActions: Record<AdminFormActionId, (formData: FormData) => Promis
   resend_contributor_verification: resendContributorVerification,
   restore_application: restoreApplication,
   review_resource_submission: reviewResourceSubmission,
+  budget_rehearsal: changeBudgetRehearsal,
   reminder_rehearsal: changeRehearsal,
   save_event_budget: saveEventBudget,
   save_agent_settings: saveAgentSettings,

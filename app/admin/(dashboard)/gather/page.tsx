@@ -1,3 +1,5 @@
+import { BudgetRehearsal } from '@/components/budget-rehearsal'
+import { readBudgetRehearsal } from '@/lib/admin/budget-rehearsal'
 import { getAdminI18n } from '@/lib/admin/i18n-server'
 import Link from 'next/link'
 import { AdminForm } from '@/components/admin-form'
@@ -11,10 +13,12 @@ export default async function GatherAdminPage() {
   const { t, locale } = await getAdminI18n()
   const { service } = await requireAdmin()
   const { data: events } = await service.from('events').select(`*,${databaseRelation('event_sessions')}(*)`).order('created_at',{ ascending:false })
+  const rehearsal = await readBudgetRehearsal()
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Publishing')}</p><h1>{t('Gather')}</h1><p>{t('Publish event details and link each event to its external registration.')}</p></div><Link className="admin-button admin-button--quiet" href="/community/gather" target="_blank">{t('View public page ↗')}</Link></header>
       <div className="admin-stack">
+        {rehearsal && <BudgetRehearsal state={rehearsal} t={t}/>}
         <details className="admin-create-panel">
           <summary><strong>{t('Create event')}</strong><span>{t('Add the first session and registration link')}</span></summary>
           <AdminForm className="admin-form admin-form--grid" actionId="create_event" successMessage={t('Event draft created.')}>
