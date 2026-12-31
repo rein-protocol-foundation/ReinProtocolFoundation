@@ -116,7 +116,7 @@ try {
   ], { capture: true })
 
   // Each SQL regression rolls its fixtures back before the browser tests.
-  for (const file of ['scripts/check-participant-optional-profile.sql', 'supabase/tests/event_budgets.sql', 'supabase/tests/slack_reverification.sql', 'supabase/tests/event_materials.sql', 'supabase/tests/activity_reminders.sql', 'supabase/tests/events_vote.sql', 'supabase/tests/events_review.sql', 'supabase/tests/reminder_rehearsals.sql']) {
+  for (const file of ['scripts/check-participant-optional-profile.sql', 'supabase/tests/event_budgets.sql', 'supabase/tests/slack_reverification.sql', 'supabase/tests/event_materials.sql', 'supabase/tests/activity_reminders.sql', 'supabase/tests/events_vote.sql', 'supabase/tests/events_review.sql', 'supabase/tests/reminder_rehearsals.sql', 'supabase/tests/budget_rehearsals.sql']) {
     await run('docker', [
       'exec', '-i', `supabase_db_${projectId}`, 'psql', '-U', 'postgres', '-d', 'postgres',
       '-v', 'ON_ERROR_STOP=1',
