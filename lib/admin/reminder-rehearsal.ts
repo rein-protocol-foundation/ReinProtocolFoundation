@@ -1,4 +1,5 @@
 import 'server-only'
+import { rehearsalEnabled } from '@/lib/admin/rehearsal-release'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/admin/auth'
 import { revalidatePath } from 'next/cache'
@@ -20,15 +21,17 @@ const projection = z.union([active, z.strictObject({
 export type Rehearsal = z.infer<typeof active>
 export type RehearsalView = z.infer<typeof projection>
 
-const enabled = () => process.env.FOUNDATION_REMINDER_REHEARSAL_ENABLED === 'true'
+const enabled = () => rehearsalEnabled('reminder')
 const unavailable = 'This rehearsal is unavailable or changed. Reload the event.'
 
 export async function readRehearsal(event: string) {
   if (!enabled()) return null
   const { user, service } = await requireAdmin()
+  if (!enabled()) return null
   const { data, error } = await service.rpc('reminder_rehearsal', {
     p_actor: user.id, p_event: event, p_action: 'view',
   })
+  if (!enabled()) return null
   if (!error && data === null) return null
   const parsed = projection.safeParse(data)
   return error || !parsed.success ? 'unavailable' as const : parsed.data
@@ -51,6 +54,7 @@ export async function changeRehearsal(form: FormData) {
   if (!parsed.success || entries.length !== new Set(entries.map(([key]) => key)).size) {
     throw new Error('Confirm the rehearsal action and check the fields.')
   }
+  if (!enabled()) throw new Error(unavailable)
   const input = parsed.data
   const { data, error } = await service.rpc('reminder_rehearsal', {
     p_event: input.event_id, p_actor: user.id, p_version: Number(input.version), p_action: input.operation,

@@ -6,7 +6,8 @@ test check. The independent Mac mini Codex session has not performed that check 
 ## Boundary
 
 The Gather dashboard uses the existing Admin session, scoped service client and admin form
-dispatcher. Keep `FOUNDATION_BUDGET_REHEARSAL_ENABLED` unset by default. The migration creates
+dispatcher. If `FOUNDATION_BUDGET_REHEARSAL_ENABLED` is absent, only a reviewed
+[temporary release](private-simulation-release.md) can open the feature. The migration creates
 no permit, run, vote, proposal, role, scheduled work, payment or real financial record.
 Turning on the flag alone grants no access. One environment-specific operator permit is
 required for the existing active Admin. Both reads and writes recheck membership and expiry
@@ -35,7 +36,8 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
    20261231044452. Apply only the approved additive 20261231050645 migration before the app.
    No prior migration needs to run again. Check both prefixes, private ACLs and RLS, and verify
    that the panel stays hidden while disabled.
-2. Only after separate rollout authorization, an operator verifies the existing active Admin
+2. Verify the read-only Gather release status before enrollment. Only after separate rollout
+   authorization, an operator verifies the existing active Admin
    user ID and correct prefix, and records a single scoped permit through a trusted DB session.
    Bind the values below. The example uses dev. No email, new role or direct service credential
    is needed by the reviewer. Do not edit an old permit to transfer history to another user.
@@ -49,8 +51,8 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
 
    Require one row, a nonempty authorization reference and a finite short expiry. If already
    enrolled, verify the existing permit and its scope before use. An expired permit must
-   be explicitly revoked and replaced under fresh authorization. Set the server flag
-   to exactly `true` only for the approved test. Revoke by setting revoked_at on the exact
+   be explicitly revoked and replaced under fresh authorization. Explicit `true` has no
+   scheduled cutoff. Revoke by setting revoked_at on the exact
    permit. Never reset history or reopen a revoked test.
 3. In Admin → Gather → Private budget simulation, freeze a synthetic starting balance of
    1000 and requests `600, 600, 400`. Confirm the simulated rounds individually. Two contenders
@@ -65,7 +67,7 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
    submitted matching totals and a declaration. Only the coordinator may record completion
    of the delegated review after verifying separate evidence of the reviewer and actions
    outside the website. No real financial sign-off is authorized.
-5. Disable the flag and revoke the exact permit after testing. Verify access denial and history
+5. Revoke the exact permit after testing and withdraw the release. Verify access denial and history
    preservation. Each Admin can have only one unrevoked permit per environment. Explicitly
    revoke even an expired permit before issuing another. Revocation is permanent. For another
    authorized test, repeat step 2 with fresh approval and a new permit ID. The new permit
@@ -90,7 +92,7 @@ deployed verification and the independent Admin check remain pending.
 
 ## 管理员操作与交接
 
-默认关闭。经独立审核与上线授权后，操作员只登记现有在职 Admin 的限时测试许可，按环境启用开关。
+先在后台核对模拟时段。经独立审核与上线授权后，操作员只登记现有在职 Admin 的限时测试许可。
 在后台「活动」的「私有预算模拟」冻结 1000 美分和三轮申请 600、600、400，逐轮确认。
 两笔 600 中一笔转人工，第三笔预留 400。不要输入真实资金、正式活动或投票数据。
 独立 Mac mini Codex 代 Admin 重新打开页面，核对组号、逐笔金额、预留合计 1000、剩余 0、

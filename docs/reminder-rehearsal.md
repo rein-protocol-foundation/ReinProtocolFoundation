@@ -8,7 +8,9 @@ an accepted lead, an exact private space and independent delivery evidence.
 
 ## Authorization and use
 
-1. Leave `FOUNDATION_REMINDER_REHEARSAL_ENABLED` unset. The migration enrolls nothing. Require
+1. Before protecting a draft, verify the [release status and cleanup deadline](private-simulation-release.md)
+   in Admin → Gather. An absent `FOUNDATION_REMINDER_REHEARSAL_ENABLED` allows only a reviewed
+   temporary release. Reserve time for the original owner to release protection. The migration enrolls nothing. Require
    independent authorization for each draft, operator enrollment and any rollout. Use a trusted
    operator session in the correct environment. Neither the website nor the agent can create permits.
 2. Check the original creation audit, all publication history and any older external evidence.

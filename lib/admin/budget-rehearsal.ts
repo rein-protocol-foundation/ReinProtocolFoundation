@@ -1,9 +1,10 @@
 import 'server-only'
+import { rehearsalEnabled } from '@/lib/admin/rehearsal-release'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/admin/auth'
 
-const enabled = () => process.env.FOUNDATION_BUDGET_REHEARSAL_ENABLED === 'true'
+const enabled = () => rehearsalEnabled('budget')
 const unavailable = 'This simulation is unavailable or changed. Reload the page.'
 const cents = z.int().min(0).max(1_000_000)
 const view = z.strictObject({
@@ -26,7 +27,9 @@ export type BudgetView = z.infer<typeof view>
 export async function readBudgetRehearsal() {
   if (!enabled()) return null
   const { user, service } = await requireAdmin()
+  if (!enabled()) return null
   const { data, error } = await service.rpc('budget_rehearsal', { p_actor: user.id, p_action: 'view' })
+  if (!enabled()) return null
   const parsed = view.safeParse(data)
   return !error && parsed.success ? parsed.data : null
 }
@@ -57,6 +60,7 @@ export async function changeBudgetRehearsal(form: FormData) {
   if (!parsed.success || new Set(entries.map(([key]) => key)).size !== entries.length) {
     throw new Error('Confirm this simulation and check the whole-cent amounts.')
   }
+  if (!enabled()) throw new Error(unavailable)
   const input = parsed.data
   const { data, error } = await service.rpc('budget_rehearsal', {
     p_actor: user.id, p_action: input.operation, p_permit: input.permit, p_run: input.run,
