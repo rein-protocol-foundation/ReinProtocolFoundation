@@ -32,7 +32,7 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
 
 1. Independently review the full head and required CI. Compare remote migration history,
    verify backups and restore readiness, and check the existing reminder migration version
-   20261231044452. Apply only the approved additive 20261231050000 migration before the app.
+   20261231044452. Apply only the approved additive 20261231050645 migration before the app.
    No prior migration needs to run again. Check both prefixes, private ACLs and RLS, and verify
    that the panel stays hidden while disabled.
 2. Only after separate rollout authorization, an operator verifies the existing active Admin
