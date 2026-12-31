@@ -1,6 +1,6 @@
 import { createAdminI18n, type AdminLanguage } from '@/lib/admin/i18n'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { runAdminFormAction } from '@/app/admin/actions'
 import { AdminI18nProvider } from '@/components/admin-i18n'
 import { BudgetRehearsal } from '@/components/budget-rehearsal'
@@ -13,6 +13,7 @@ vi.mock('@/lib/admin/auth', () => ({ requireAdmin: mocks.admin }))
 
 const actor = '10000000-0000-4000-8000-000000000001'
 const permit = '20000000-0000-4000-8000-000000000001'
+const replacement = '20000000-0000-4000-8000-000000000002'
 const empty: BudgetView = { simulationOnly: true, permit, run: 0, available: null, reviewedAt: null, rounds: [] }
 const current: BudgetView = {
   ...empty, run: 1, available: 1000,
@@ -26,7 +27,11 @@ const completed: BudgetView = {
   ...current, rounds: [...current.rounds.slice(0, 2), { slot: 3, requested: 400, outcome: 'reserved', held: 400 }],
 }
 function display(state: BudgetView, language: AdminLanguage = 'en') {
-  render(<AdminI18nProvider language={language}><BudgetRehearsal state={state} t={createAdminI18n(language).t}/></AdminI18nProvider>)
+  const panel = (view: BudgetView, locale: AdminLanguage) => (
+    <AdminI18nProvider language={locale}><BudgetRehearsal state={view} t={createAdminI18n(locale).t}/></AdminI18nProvider>
+  )
+  const { rerender } = render(panel(state, language))
+  return (view: BudgetView, locale = language) => rerender(panel(view, locale))
 }
 function form(name: string) {
   return new FormData(screen.getByRole('button', { name }).closest('form')!)
@@ -38,6 +43,48 @@ beforeEach(() => {
   mocks.admin.mockResolvedValue({ user: { id: actor }, service: { rpc: mocks.rpc } })
 })
 afterEach(() => vi.unstubAllEnvs())
+
+function reviewState(first: number): BudgetView {
+  return { ...current, rounds: [first, 1000 - first].map((amount, i) =>
+    ({ slot: i + 1, requested: amount, held: amount, outcome: 'reserved' })) }
+}
+
+it.each([
+  { operation: 'open', before: empty, after: empty, values: ['1000', '500,500'] },
+  { operation: 'reserve', before: current, after: current, values: [] },
+  { operation: 'review', before: reviewState(500), after: reviewState(980), values: ['1000', '0'] },
+])('keeps $operation inputs across language changes but clears them on permit replacement', ({ before, after, values }) => {
+  const refresh = display(before)
+  const activeForm = () => screen.getByRole('button').closest('form')!
+  screen.queryAllByRole('textbox').forEach((input, i) => fireEvent.change(input, { target: { value: values[i] } }))
+  screen.getAllByRole('checkbox').forEach(box => fireEvent.click(box))
+  expect(activeForm().checkValidity()).toBe(true)
+  const original = [...new FormData(activeForm())]
+
+  refresh({ ...before }, 'zh')
+  expect([...new FormData(activeForm())]).toEqual(original)
+  refresh({ ...after, permit: replacement }, 'zh')
+  expect(new FormData(activeForm()).get('permit')).toBe(replacement)
+  expect(activeForm().checkValidity()).toBe(false)
+  screen.queryAllByRole('textbox').forEach(input => expect(input).toHaveValue(''))
+  screen.getAllByRole('checkbox').forEach(box => expect(box).not.toBeChecked())
+})
+
+it('isolates pending submissions and late feedback from a replacement permit', async () => {
+  const pending = Promise.withResolvers<{ data: null }>()
+  mocks.rpc.mockReturnValueOnce(pending.promise)
+  const refresh = display(current)
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button'))
+  expect(screen.getByRole('button')).toBeDisabled()
+  refresh({ ...current, permit: replacement })
+  expect(screen.getByRole('button')).toBeEnabled()
+  fireEvent.click(screen.getByRole('checkbox'))
+  await act(async () => { pending.resolve({ data: null }) })
+  expect(mocks.rpc).toHaveBeenCalledWith('budget_rehearsal', expect.objectContaining({ p_permit: permit }))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('checkbox')).toBeChecked()
+})
 
 it('defaults off for both reads and old forms, and rejects unauthenticated requests', async () => {
   display(current)

@@ -22,7 +22,7 @@ export function BudgetRehearsal({ state, t }: {
   const confirm = <label><input type="checkbox" name="confirm" value="yes" required/>
     {t('I confirm this is a simulation only.')}</label>
   return (
-    <section className="admin-panel">
+    <section key={permit} className="admin-panel">
       <h2>{t('Private budget simulation')}</h2>
       <p>{t('Simulated USD cents only. No real funds, payment, vote or financial reconciliation.')}</p>
       {available !== null && <>
