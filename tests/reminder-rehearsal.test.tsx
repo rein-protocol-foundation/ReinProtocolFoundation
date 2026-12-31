@@ -63,6 +63,7 @@ afterEach(() => vi.unstubAllEnvs())
 
 it('defaults off for reads and stale forms', async () => {
   display()
+  vi.stubEnv('VERCEL', undefined)
   vi.stubEnv('FOUNDATION_REMINDER_REHEARSAL_ENABLED', undefined)
   expect(await readRehearsal(id)).toBeNull()
   expect((await submit(form('Record simulated reminder'))).status).toBe('error')

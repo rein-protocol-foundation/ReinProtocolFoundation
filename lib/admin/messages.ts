@@ -1,4 +1,8 @@
 export const adminChineseMessages: Record<string, string> = {
+  'Private simulations · Separate authorization required': '私有模拟 · 各项须单独授权',
+  'Temporary window open until {end} UTC': '临时开放至 {end} UTC',
+  'Explicitly enabled outside the release schedule': '已显式启用，不受临时时段限制',
+  'Unavailable': '不可用',
   'Private budget simulation': '私有预算模拟',
   'Simulated USD cents only. No real funds, payment, vote or financial reconciliation.': '仅限模拟美元，单位为美分。不涉及真实资金、付款、正式投票或实际财务对账。',
   'I confirm this is a simulation only.': '我确认本次操作仅为模拟。',

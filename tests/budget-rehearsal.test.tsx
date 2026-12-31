@@ -90,6 +90,7 @@ it('defaults off for both reads and old forms, and rejects unauthenticated reque
   display(current)
   const data = form('Simulate round 3')
   data.set('confirm','yes')
+  vi.stubEnv('VERCEL', undefined)
   vi.stubEnv('FOUNDATION_BUDGET_REHEARSAL_ENABLED', undefined)
   expect(await readBudgetRehearsal()).toBeNull()
   expect((await submit(data)).status).toBe('error')

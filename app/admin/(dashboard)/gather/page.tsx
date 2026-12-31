@@ -1,5 +1,6 @@
 import { BudgetRehearsal } from '@/components/budget-rehearsal'
 import { readBudgetRehearsal } from '@/lib/admin/budget-rehearsal'
+import { readRehearsalAvailability } from '@/lib/admin/rehearsal-release'
 import { getAdminI18n } from '@/lib/admin/i18n-server'
 import Link from 'next/link'
 import { AdminForm } from '@/components/admin-form'
@@ -14,10 +15,23 @@ export default async function GatherAdminPage() {
   const { service } = await requireAdmin()
   const { data: events } = await service.from('events').select(`*,${databaseRelation('event_sessions')}(*)`).order('created_at',{ ascending:false })
   const rehearsal = await readBudgetRehearsal()
+  const availability = await readRehearsalAvailability()
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Publishing')}</p><h1>{t('Gather')}</h1><p>{t('Publish event details and link each event to its external registration.')}</p></div><Link className="admin-button admin-button--quiet" href="/community/gather" target="_blank">{t('View public page ↗')}</Link></header>
       <div className="admin-stack">
+        {availability && <aside className="admin-note">
+          <strong>{t('Private simulations · Separate authorization required')}</strong>
+          {(['budget', 'reminder'] as const).map(item => {
+            const status = availability[item]
+            return <div key={item}>
+              {t(item === 'budget' ? 'Private budget simulation' : 'Private reminder rehearsal')} · {' '}
+              {status.mode === 'temporary'
+                ? t('Temporary window open until {end} UTC', { end: status.end.slice(0, 16).replace('T', ' ') })
+                : status.mode === 'explicit' ? t('Explicitly enabled outside the release schedule') : t('Unavailable')}
+            </div>
+          })}
+        </aside>}
         {rehearsal && <BudgetRehearsal state={rehearsal} t={t}/>}
         <details className="admin-create-panel">
           <summary><strong>{t('Create event')}</strong><span>{t('Add the first session and registration link')}</span></summary>
