@@ -1,3 +1,5 @@
+import { readRehearsal } from '@/lib/admin/reminder-rehearsal'
+import { ReminderRehearsal } from '@/components/reminder-rehearsal'
 import { getAdminI18n } from '@/lib/admin/i18n-server'
 import { notFound } from 'next/navigation'
 import { AdminForm } from '@/components/admin-form'
@@ -13,12 +15,15 @@ export default async function EditEventPage({params}:{params:Promise<{id:string}
   const { service } = await requireAdmin()
   const { data: event } = await service.from('events').select(`*,${databaseRelation('event_sessions')}(*)`).eq('id',id).maybeSingle()
   if (!event) notFound()
+  const rehearsal = await readRehearsal(event.id)
   const { data: budget, error: budgetError } = await service.from('event_budgets')
     .select('amount_minor,currency,revision').eq('event_id', event.id).maybeSingle()
   return (
     <main className="admin-main">
       <header className="admin-heading"><div><p className="eyebrow">{t('Gather / Edit')}</p><h1>{event.title}</h1><p>{t('Session times use {timezone} and are stored as UTC.', { timezone: event.timezone })}</p></div></header>
       <p><a href={`/admin/event-materials/${event.id}`}>{t('Private event materials')}</a> · {t('Only the assigned lead and reviewer can enter.')}</p>
+      {rehearsal === 'unavailable' ? <p role="alert">{t('Could not verify rehearsal status.')}</p>
+        : rehearsal && <ReminderRehearsal state={rehearsal} event={event.id} t={t}/>}
       <div className="admin-grid">
         <section className="admin-panel">
           <AdminForm className="admin-form admin-form--grid" actionId="update_event" successMessage={t('Event saved.')}>
