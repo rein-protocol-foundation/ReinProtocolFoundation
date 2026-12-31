@@ -38,7 +38,7 @@ export function BudgetRehearsal({ state, t }: {
             <AdminSubmitButton>{t('Simulate round {slot}', { slot: r.slot })}</AdminSubmitButton>
           </AdminForm>}
         </li>)}</ol>
-        {reviewedAt ? <p>{t('Simulation checked by Mac mini Codex for Admin')} · {reviewedAt}</p>
+        {reviewedAt ? <p>{t('Declaration recorded for the simulated budget check on behalf of Admin. Verify the independent review separately.')} · {reviewedAt}</p>
           : rounds.every(r => r.outcome !== 'pending') && <AdminForm actionId="budget_rehearsal" resetKey={'review-' + run}
             successMessage="Simulation recorded. No real funds involved.">
             {hidden('review')}

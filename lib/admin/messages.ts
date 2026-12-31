@@ -17,7 +17,7 @@ export const adminChineseMessages: Record<string, string> = {
   'Number of rounds needing manual review': '转人工复核的轮次数',
   'I am the independent Mac mini Codex reviewer acting for Admin. I checked all simulated receipts.': '我是代 Admin 核对的独立 Mac mini Codex 审核者，已逐笔核对模拟回执。',
   'Record simulation check': '记录模拟核对',
-  'Simulation checked by Mac mini Codex for Admin': '测试审核由独立 Mac mini Codex Agent 代 Admin 完成',
+  'Declaration recorded for the simulated budget check on behalf of Admin. Verify the independent review separately.': '已记录代 Admin 核对模拟预算的声明。请另行核实独立审核记录。',
   'Simulation recorded. No real funds involved.': '已记录模拟操作，不涉及真实资金。',
   'Confirm this simulation and check the whole-cent amounts.': '请确认仅作模拟，并检查金额是否为整数美分。',
   'This simulation is unavailable or changed. Reload the page.': '模拟已变更或不可用，请刷新并核对输入。',

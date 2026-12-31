@@ -1,4 +1,4 @@
-import { createAdminI18n } from '@/lib/admin/i18n'
+import { createAdminI18n, type AdminLanguage } from '@/lib/admin/i18n'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { runAdminFormAction } from '@/app/admin/actions'
@@ -25,8 +25,8 @@ const current: BudgetView = {
 const completed: BudgetView = {
   ...current, rounds: [...current.rounds.slice(0, 2), { slot: 3, requested: 400, outcome: 'reserved', held: 400 }],
 }
-function display(state: BudgetView) {
-  render(<AdminI18nProvider language="en"><BudgetRehearsal state={state} t={createAdminI18n('en').t}/></AdminI18nProvider>)
+function display(state: BudgetView, language: AdminLanguage = 'en') {
+  render(<AdminI18nProvider language={language}><BudgetRehearsal state={state} t={createAdminI18n(language).t}/></AdminI18nProvider>)
 }
 function form(name: string) {
   return new FormData(screen.getByRole('button', { name }).closest('form')!)
@@ -109,7 +109,17 @@ it('uses a frozen slot, refuses silent or unverified writes and cannot review pe
   })
 })
 
-it('requires explicit delegated review and submits independently entered totals', async () => {
+it.each([
+  ['en', 'Declaration recorded for the simulated budget check on behalf of Admin. Verify the independent review separately.'],
+  ['zh', '已记录代 Admin 核对模拟预算的声明。请另行核实独立审核记录。'],
+] as const)('shows the dated declaration without certifying independent review in %s', (language, message) => {
+  const reviewedAt = '2030-01-01T00:00:00Z'
+  display({ ...completed, reviewedAt }, language)
+  expect(screen.getByText(`${message} · ${reviewedAt}`)).toBeVisible()
+  expect(screen.queryByText(/Mac mini Codex/)).toBeNull()
+})
+
+it('requires a delegated review declaration and submits independently entered totals', async () => {
   display(completed)
   function review() {
     const data = form('Record simulation check')

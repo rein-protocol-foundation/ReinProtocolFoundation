@@ -48,7 +48,8 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
    ```
 
    Require one row, a nonempty authorization reference and a finite short expiry. If already
-   enrolled, verify the existing permit rather than creating a duplicate. Set the server flag
+   enrolled, verify the existing permit and its scope before use. An expired permit must
+   be explicitly revoked and replaced under fresh authorization. Set the server flag
    to exactly `true` only for the approved test. Revoke by setting revoked_at on the exact
    permit. Never reset history or reopen a revoked test.
 3. In Admin → Gather → Private budget simulation, freeze a synthetic starting balance of
@@ -59,13 +60,17 @@ Prior snapshots, receipts and checks remain private. The dashboard shows the cur
    authorized Admin session. Reload Gather, verify the simulation label, run number, frozen
    values, every receipt, sum of holds and residual balance. For this example enter 1000 held
    and 1 manual. Confirm both simulation and operator declaration only after checking. Submit
-   once and independently reload to verify the check timestamp and unchanged receipts.
-   A mismatch means stop and report it. The operator declaration is an attestation, not proof
-   of a separate human or platform identity. Retain independent context and action evidence
-   outside the website. Only after success report “测试审核由独立 Mac mini Codex Agent 代 Admin 完成”
-   with the actual checks performed. No real financial sign-off is authorized.
-5. Disable the flag and revoke the permit after testing. Verify access denial and history
-   preservation. Roll back by leaving the feature disabled and restoring the prior app.
+   once and independently reload to verify the declaration timestamp and unchanged receipts.
+   A mismatch means stop and report it. The timestamp only shows that the Admin session
+   submitted matching totals and a declaration. Only the coordinator may record completion
+   of the delegated review after verifying separate evidence of the reviewer and actions
+   outside the website. No real financial sign-off is authorized.
+5. Disable the flag and revoke the exact permit after testing. Verify access denial and history
+   preservation. Each Admin can have only one unrevoked permit per environment. Explicitly
+   revoke even an expired permit before issuing another. Revocation is permanent. For another
+   authorized test, repeat step 2 with fresh approval and a new permit ID. The new permit
+   starts at run zero and cannot access or replay the previous permit's runs or receipts.
+   Roll back by leaving the feature disabled and restoring the prior app.
    Keep the private records. No operational ledger repair or historical replay is needed.
 
 ## Local verification
@@ -76,11 +81,11 @@ With PostgreSQL 17 (pgcrypto, without pg_cron), initdb and pg_ctl on PATH, and p
 on NODE_PATH, run `node scripts/check-budget-rehearsal.mjs` and
 `node scripts/check-reminder-rehearsal.mjs`. Each uses a fresh Unix-socket cluster with TCP
 disabled. The budget test verifies lock waits, rollback, duplicate holds and checks, restart,
-expiry, revocation and unchanged official tables with a synthetic pre-existing balance.
+expiry, concurrent permit issuance, revocation, reauthorization, isolation of old runs and
+unchanged official tables with a synthetic pre-existing balance.
 
 Local results on the merged #76 baseline: Node 26.13.1, PostgreSQL 17.12. After generating
-Next types and fixing the test translation helper, typecheck, lint, 669 unit tests, build
-and both database runners passed. Docker and Supabase CLI were absent. Full browser/data CI,
+Next types, typecheck, lint, 671 unit tests, build and both database runners passed. Full browser/data CI,
 deployed verification and the independent Admin check remain pending.
 
 ## 管理员操作与交接
@@ -90,5 +95,8 @@ deployed verification and the independent Admin check remain pending.
 两笔 600 中一笔转人工，第三笔预留 400。不要输入真实资金、正式活动或投票数据。
 独立 Mac mini Codex 代 Admin 重新打开页面，核对组号、逐笔金额、预留合计 1000、剩余 0、
 人工复核 1 笔，再填写合计和笔数、确认身份声明并提交。刷新回读时间和原回执，记录实际操作。
-声明不能证明独立身份，须由调度另外核对独立执行上下文。核对不会补足余额或授权支付。
-核对通过后才能新开一组。停用开关、撤销本次许可并复核，保留全部历史。仅本地验证，尚未上线。
+时间戳只说明 Admin 会话已提交匹配的数字和声明。只有调度另行核实独立审核者及其操作证据后，
+才能记录代 Admin 审核完成。核对不会补足余额或授权支付。
+记录声明后才能在当前许可下新开一组。测试后停用开关、撤销本次许可并复核，保留全部历史。
+每个环境中每位 Admin 最多有一份未撤销的许可。过期后仍须显式撤销，已撤销的许可不能恢复。
+再次测试须重新授权并签发新许可，从第零组开始，无法读取或重放旧许可的记录。仅本地验证，尚未上线。

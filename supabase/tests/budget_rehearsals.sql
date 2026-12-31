@@ -72,12 +72,34 @@ begin
 end $test$;
 reset role;
 do $history$
+declare
+  actor uuid := '73000000-0000-4000-8000-000000000001';
+  permit uuid := '73000000-0000-4000-8000-000000000003';
 begin
   if (select count(*) from budget_rehearsal.dev_review)<>1
     or (select count(*) from budget_rehearsal.dev_snapshot)<>2
     or (select count(*) from budget_rehearsal.dev_receipt)<>3
     or exists (select from budget_rehearsal.prod_snapshot) then raise exception 'lost history'; end if;
-  update dev_admin_users set active=false where user_id='73000000-0000-4000-8000-000000000001';
-  if dev_budget_rehearsal('73000000-0000-4000-8000-000000000001','view') is not null then raise exception 'inactive'; end if;
+  update dev_admin_users set active=false where user_id=actor;
+  if dev_budget_rehearsal(actor,'view') is not null
+    or dev_budget_rehearsal(actor,'reserve',permit,2,p_slot=>1) is not null
+    then raise exception 'inactive admin retained access'; end if;
+  update budget_rehearsal.dev_permit set revoked_at=clock_timestamp() where id=permit;
+  begin
+    delete from budget_rehearsal.dev_permit where id=permit;
+    raise exception 'permit history deleted';
+  exception when check_violation then null; end;
+  begin
+    update budget_rehearsal.dev_permit set revoked_at=null where id=permit;
+    raise exception 'revoked permit reopened';
+  exception when check_violation then null; end;
+  insert into budget_rehearsal.dev_permit(admin_id,approval_reference,valid_until)
+    values (actor,'new synthetic approval',clock_timestamp()+interval '1 hour');
+  if dev_budget_rehearsal(actor,'view') is not null then raise exception 'new permit bypassed inactive membership'; end if;
+  update dev_admin_users set active=true where user_id=actor;
+  if dev_budget_rehearsal(actor,'view')->>'run' is distinct from '0'
+    or dev_budget_rehearsal(actor,'view',permit) is not null
+    or dev_budget_rehearsal(actor,'open',permit,0,100,array[1,2]) is not null
+    then raise exception 'old permit replay or leaked history'; end if;
 end $history$;
 rollback;

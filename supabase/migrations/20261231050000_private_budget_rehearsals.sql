@@ -6,15 +6,31 @@ begin
   perform set_config('lock_timeout','3s',true);
   create schema budget_rehearsal;
   revoke all on schema budget_rehearsal from public, anon, authenticated, service_role;
+  -- Preserve each authorization and its history. Expiry never frees a slot by itself.
+  create function budget_rehearsal.revoke_only() returns trigger
+    language plpgsql set search_path='' as $guard$
+    begin
+      if tg_op='UPDATE' and old.revoked_at is null and new.revoked_at is not null
+        and (new.id,new.admin_id,new.approval_reference,new.valid_until)
+          is not distinct from (old.id,old.admin_id,old.approval_reference,old.valid_until)
+        then return new; end if;
+      raise exception 'A budget permit can only be revoked once' using errcode='23514';
+    end;
+  $guard$;
+  revoke all on function budget_rehearsal.revoke_only() from public, anon, authenticated, service_role;
   foreach prefix in array array['dev_', 'prod_'] loop
     execute replace($ddl$
       create table budget_rehearsal.@permit (
         id uuid primary key default gen_random_uuid(),
-        admin_id uuid not null unique,
+        admin_id uuid not null,
         approval_reference text not null check (btrim(approval_reference)<>''),
         valid_until timestamptz not null check (isfinite(valid_until)),
         revoked_at timestamptz
       );
+      create unique index @one_unrevoked_per_admin on budget_rehearsal.@permit(admin_id)
+        where revoked_at is null;
+      create trigger revoke_only before update or delete on budget_rehearsal.@permit
+        for each row execute function budget_rehearsal.revoke_only();
       create table budget_rehearsal.@snapshot (
         permit_id uuid references budget_rehearsal.@permit,
         run integer check (run>0),
@@ -75,8 +91,11 @@ begin
         -- Every transition, including rotation, takes the same lock. Statements
         -- after the wait must see the preceding commit, even for distinct slots.
         if current_setting('transaction_isolation') <> 'read committed' then return null; end if;
-        select * into access_row from budget_rehearsal.@permit where admin_id=p_actor for update;
-        if not found or access_row.revoked_at is not null then return null; end if;
+        select * into access_row from budget_rehearsal.@permit
+          where admin_id=p_actor and revoked_at is null
+            and (id=p_permit or (p_action='view' and p_permit is null))
+          for update;
+        if not found then return null; end if;
         perform 1 from public.@admin_users where user_id=p_actor and active for share;
         if not found or clock_timestamp()>=access_row.valid_until then return null; end if;
         select * into batch from budget_rehearsal.@snapshot

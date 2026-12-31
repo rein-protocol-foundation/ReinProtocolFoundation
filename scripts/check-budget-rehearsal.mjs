@@ -30,6 +30,16 @@ const view = call("'view'")
 const review = call(`'review',${permit},1,p_held=>1000,p_manual=>1,p_operator=>'mac_mini_codex_for_admin'`)
 const inspect = async client => (await client.query(view)).rows[0].result
 
+async function waitForLock(observer, holder, waiter) {
+  for (let i = 0; i < 100; i++) {
+    const { rows } = await observer.query('select $1::int=any(pg_blocking_pids($2)) as blocked',
+      [holder.processID, waiter.processID])
+    if (rows[0].blocked) return
+    await delay(10)
+  }
+  assert.fail('expected lock contention')
+}
+
 async function check() {
   const db = await open()
   const first = await open()
@@ -53,13 +63,7 @@ async function check() {
     await first.query(sql)
     const pending = second.query(waitingSql)
     pending.catch(() => {}) // inspect the lock before awaiting the result
-    for (let i=0; ; i++) {
-      const { rows } = await db.query('select $1::int=any(pg_blocking_pids($2)) as blocked',
-        [first.processID,second.processID])
-      if (rows[0].blocked) break
-      assert.ok(i<100,'expected lock contention')
-      await delay(10)
-    }
+    await waitForLock(db, first, second)
     await first.query(end)
     assert.ok((await pending).rows[0].result.simulationOnly)
   }
@@ -99,21 +103,55 @@ async function check() {
   }
   const other = await open()
   await other.query('set role service_role')
-  await fresh.query('begin')
-  await fresh.query("update budget_rehearsal.dev_permit set valid_until=clock_timestamp()+interval '300 milliseconds'")
-  const expired = other.query(call(`'open',${permit},1,100,array[1,2]`))
-  await delay(400)
-  await fresh.query('commit')
-  assert.equal((await expired).rows[0].result,null)
-  assert.equal((await fresh.query('select count(*) from budget_rehearsal.dev_snapshot')).rows[0].count,'1')
-  await fresh.query("update budget_rehearsal.dev_permit set valid_until=clock_timestamp()+interval '1 hour'")
+  const issuer = await open()
+  const issue = duration => `insert into budget_rehearsal.dev_permit(admin_id,approval_reference,valid_until)
+    values (${actor},'fresh synthetic approval',clock_timestamp()+interval '${duration}') returning id`
+  const revoke = id => `update budget_rehearsal.dev_permit set revoked_at=clock_timestamp() where id=${id}`
 
+  // A queued read must lose access once revocation commits.
   await fresh.query('begin')
-  await fresh.query('update budget_rehearsal.dev_permit set revoked_at=clock_timestamp()')
+  await fresh.query(revoke(permit))
   const blocked = other.query(view)
+  await waitForLock(issuer, fresh, other)
   await fresh.query('commit')
   assert.equal((await blocked).rows[0].result,null)
-  console.log('PASS budget rehearsal SQL, role gates, contention, rollback, duplicate holds and review, restart, isolation')
+  await assert.rejects(fresh.query(`update budget_rehearsal.dev_permit set revoked_at=null where id=${permit}`), { code: '23514' })
+
+  // Two new authorizations race for the same Admin. Exactly one can commit.
+  await fresh.query('begin')
+  const next = (await fresh.query(issue('1 hour'))).rows[0].id
+  const duplicate = assert.rejects(issuer.query(issue('1 hour')), { code: '23505' })
+  await waitForLock(other, fresh, issuer)
+  await fresh.query('commit')
+  await duplicate
+  assert.deepEqual(await inspect(other), { simulationOnly:true, permit:next, run:0, available:null, rounds:[], reviewedAt:null })
+  assert.equal((await other.query(call(`'open','${next}',0,10,array[3,7]`))).rows[0].result.run,1)
+  for (const sql of [call(`'view',${permit}`),call(`'open',${permit},1,100,array[1,2]`),reserve(1),review]) {
+    assert.equal((await other.query(sql)).rows[0].result,null)
+  }
+  const restarted = await inspect(other)
+  assert.equal(restarted.reviewedAt,null)
+  assert.deepEqual(restarted.rounds.map(r=>r.outcome),['pending','pending'])
+  assert.equal((await fresh.query(`select from budget_rehearsal.dev_receipt where permit_id=${permit}`)).rowCount,3)
+  assert.equal((await fresh.query(`select from budget_rehearsal.dev_review where permit_id=${permit}`)).rowCount,1)
+
+  // A short-lived permit expires while a write waits. Expiry alone cannot free its slot.
+  await fresh.query(revoke(`'${next}'`))
+  const short = (await fresh.query(issue('500 milliseconds'))).rows[0].id
+  await fresh.query('begin')
+  await fresh.query('select from budget_rehearsal.dev_permit where id=$1 for update',[short])
+  const expired = other.query(call(`'open','${short}',0,100,array[1,2]`))
+  await waitForLock(issuer, fresh, other)
+  await delay(550)
+  await fresh.query('commit')
+  assert.equal((await expired).rows[0].result,null)
+  assert.equal(await inspect(other),null)
+  await assert.rejects(issuer.query(issue('1 hour')), { code: '23505' })
+  await fresh.query(revoke(`'${short}'`))
+  await issuer.query(issue('1 hour'))
+  assert.equal((await inspect(other)).run,0)
+  assert.deepEqual((await fresh.query('select * from dev_rein_fund_snapshots')).rows,original)
+  console.log('PASS budget rehearsal SQL, role gates, contention, rollback, restart, reauthorization, replay and isolation')
 }
 let attempted = false
 try {
